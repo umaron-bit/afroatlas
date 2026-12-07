@@ -1,0 +1,2109 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Afro Atlas — Interactive Map of Africa</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Fraunces for Editorial Warmth -->
+  <link rel="shortcut icon" href="images.jpg" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            display: ['"Fraunces"', 'Georgia', 'serif'],
+          },
+          colors: {
+            charcoal: {
+              950: '#12100E',
+              900: '#1A1715',
+              850: '#221E1B',
+              800: '#2B2622',
+              700: '#3D3630',
+            },
+            sand: {
+              50: '#FAF7F2',
+              100: '#F3EDE2',
+              200: '#E6DCCB',
+              300: '#D4C5AE',
+            },
+            terracotta: {
+              400: '#E07A5F',
+              500: '#C85A32',
+              600: '#A94420',
+            },
+            gold: {
+              400: '#F2CC8F',
+              500: '#D99B26',
+              600: '#B57D14',
+            },
+            emerald: {
+              500: '#2A7B5C',
+              600: '#1F5E46',
+              700: '#164533',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- D3.js & TopoJSON for accurate African cartography -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+</head>
+<body class="bg-sand-50 text-charcoal-900 dark:bg-charcoal-950 dark:text-sand-50 font-sans antialiased selection:bg-terracotta-500 selection:text-white transition-colors duration-300 overflow-x-hidden">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-sand-50/90 dark:bg-charcoal-950/90 border-b border-sand-200 dark:border-charcoal-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-terracotta-500 via-gold-500 to-emerald-600 p-[2px] shadow-md">
+          <div class="w-full h-full bg-sand-50 dark:bg-charcoal-900 rounded-[10px] flex items-center justify-center">
+            <!-- Custom Geometric Afrocentric Africa Emblem SVG -->
+            <svg class="w-6 h-6 text-terracotta-500 dark:text-gold-400" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M11.5 2C8.8 2 6.4 3.5 5.3 5.8C4.3 7.8 4.6 10.2 6.1 11.9C7.3 13.2 8.9 13.9 9.5 15.6C10.1 17.3 9.8 19.6 11.2 21.1C12.1 22.1 13.7 22 14.5 20.9C15.6 19.3 15.8 17.2 16.9 15.6C18.1 13.8 19.9 12.6 20.4 10.4C20.9 8.2 19.4 6.2 17.5 5.2C15.8 4.3 13.8 2 11.5 2Z" opacity="0.9"/>
+              <circle cx="18.5" cy="18.5" r="2" class="text-emerald-500" fill="currentColor"/>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <h1 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-charcoal-900 dark:text-sand-50 leading-none">
+            Afro <span class="text-terracotta-500 dark:text-gold-400">Atlas</span>
+          </h1>
+          <p class="text-[11px] uppercase tracking-widest text-charcoal-700 dark:text-sand-300 font-semibold mt-0.5">
+            54 Sovereign Nations
+          </p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Utilities -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- View Mode Tabs -->
+        <nav class="hidden md:flex items-center bg-sand-100 dark:bg-charcoal-900 p-1 rounded-xl border border-sand-200 dark:border-charcoal-800" aria-label="Workspace modes">
+          <button id="tab-explore" class="mode-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all bg-terracotta-500 text-white shadow-sm">
+            Explore Map
+          </button>
+          <button id="tab-compare" class="mode-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold text-charcoal-700 dark:text-sand-300 hover:text-charcoal-900 dark:hover:text-white transition-all">
+            Compare <span id="compare-badge" class="ml-1 px-1.5 py-0.2 text-xs rounded-full bg-gold-500/20 text-gold-600 dark:text-gold-400">0/2</span>
+          </button>
+          <button id="tab-quiz" class="mode-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold text-charcoal-700 dark:text-sand-300 hover:text-charcoal-900 dark:hover:text-white transition-all">
+            Atlas Quiz
+          </button>
+        </nav>
+
+        <!-- Theme Toggle Button -->
+        <button id="theme-toggle" title="Toggle Light / Dark Theme" class="p-2.5 rounded-xl bg-sand-100 dark:bg-charcoal-900 border border-sand-200 dark:border-charcoal-800 text-charcoal-800 dark:text-gold-400 hover:border-terracotta-500 dark:hover:border-gold-400 transition-all">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg id="icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg id="icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Bar -->
+    <div class="flex md:hidden border-t border-sand-200 dark:border-charcoal-800 px-3 py-2 gap-1.5 bg-sand-100/70 dark:bg-charcoal-900/70">
+      <button data-mobile-tab="explore" class="mobile-tab flex-1 py-1.5 rounded-lg text-xs font-semibold bg-terracotta-500 text-white">
+        Explore Map
+      </button>
+      <button data-mobile-tab="compare" class="mobile-tab flex-1 py-1.5 rounded-lg text-xs font-semibold text-charcoal-700 dark:text-sand-300">
+        Compare (<span id="compare-badge-mobile">0/2</span>)
+      </button>
+      <button data-mobile-tab="quiz" class="mobile-tab flex-1 py-1.5 rounded-lg text-xs font-semibold text-charcoal-700 dark:text-sand-300">
+        Atlas Quiz
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+
+    <!-- =========================================================
+         VIEW 1: INTERACTIVE MAP & COUNTRY INSPECTOR
+         ========================================================= -->
+    <section id="view-explore" class="space-y-4">
+      <!-- Filter & Search Control Strip -->
+      <div class="space-y-3 bg-sand-100/80 dark:bg-charcoal-900/90 p-3.5 rounded-2xl border border-sand-200 dark:border-charcoal-800 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Search Input -->
+          <div class="relative w-full lg:w-80">
+            <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-charcoal-700 dark:text-sand-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input
+              id="country-search"
+              type="text"
+              placeholder="Search country, leader, export, bloc..."
+              class="w-full pl-10 pr-9 py-2 rounded-xl text-sm bg-white dark:bg-charcoal-850 border border-sand-300 dark:border-charcoal-700 text-charcoal-900 dark:text-sand-50 placeholder-charcoal-700/60 dark:placeholder-sand-300/50 focus:outline-none focus:ring-2 focus:ring-terracotta-500 dark:focus:ring-gold-400 transition-all"
+            />
+            <button id="clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-xs px-1.5 py-0.5 rounded bg-sand-200 dark:bg-charcoal-700 text-charcoal-800 dark:text-sand-200">
+              Clear
+            </button>
+          </div>
+
+          <!-- African Union Region Filter Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 no-scrollbar" id="region-filters">
+            <button data-region="All" class="region-btn active shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-charcoal-900 text-sand-50 dark:bg-gold-500 dark:text-charcoal-950 transition-all">
+              All Regions (54)
+            </button>
+            <button data-region="North Africa" class="region-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-gold-500 transition-all">
+              North (6)
+            </button>
+            <button data-region="West Africa" class="region-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-terracotta-500 transition-all">
+              West (16)
+            </button>
+            <button data-region="Central Africa" class="region-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-emerald-500 transition-all">
+              Central (9)
+            </button>
+            <button data-region="East Africa" class="region-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-terracotta-400 transition-all">
+              East (13)
+            </button>
+            <button data-region="Southern Africa" class="region-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-gold-400 transition-all">
+              Southern (10)
+            </button>
+          </div>
+        </div>
+
+        <!-- International Organization & Economic Bloc Filter Bar -->
+        <div class="pt-2.5 border-t border-sand-200/80 dark:border-charcoal-800 flex items-center gap-2 overflow-x-auto no-scrollbar" id="org-filters">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-charcoal-700 dark:text-sand-300 shrink-0 mr-1">
+            Blocs & Orgs:
+          </span>
+          <button data-org="All" class="org-btn active shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-terracotta-500 text-white transition-all">
+            All Blocs
+          </button>
+          <button data-org="AU" class="org-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-gold-500 transition-all">
+            AU (54)
+          </button>
+          <button data-org="ECOWAS" class="org-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-emerald-500 transition-all">
+            ECOWAS (12)
+          </button>
+          <button data-org="AES" class="org-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-terracotta-500 transition-all">
+            AES Sahel (3)
+          </button>
+          <button data-org="OPEC" class="org-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-gold-500 transition-all">
+            OPEC (6)
+          </button>
+          <button data-org="SADC" class="org-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-emerald-500 transition-all">
+            SADC (16)
+          </button>
+          <button data-org="EAC" class="org-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-terracotta-400 transition-all">
+            EAC (8)
+          </button>
+          <button data-org="ECCAS" class="org-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-emerald-500 transition-all">
+            ECCAS (11)
+          </button>
+          <button data-org="COMESA" class="org-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-gold-500 transition-all">
+            COMESA (21)
+          </button>
+          <button data-org="UMA" class="org-btn shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-charcoal-850 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700 hover:border-gold-500 transition-all">
+            UMA (5)
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Grid: Interactive Cartographic Canvas + Country Inspector Drawer -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left / Center: D3 SVG Map Canvas (7 columns on desktop) -->
+        <div class="lg:col-span-7 relative rounded-3xl bg-sand-100 dark:bg-charcoal-900 border border-sand-200 dark:border-charcoal-800 shadow-lg overflow-hidden">
+          <!-- Subtle Afrocentric Mudcloth/Kente Decorative Top Accent -->
+          <div class="h-1.5 w-full bg-gradient-to-r from-terracotta-500 via-gold-500 to-emerald-600"></div>
+
+          <!-- Map Top Overlay Controls -->
+          <div class="absolute top-5 left-4 z-10 flex flex-col gap-1.5">
+            <div class="px-3 py-1.5 rounded-xl bg-white/90 dark:bg-charcoal-950/85 backdrop-blur border border-sand-200 dark:border-charcoal-800 shadow-sm">
+              <span id="active-filter-label" class="text-xs font-semibold text-charcoal-800 dark:text-sand-200">
+                Showing all 54 countries
+              </span>
+            </div>
+          </div>
+
+          <!-- Zoom & Reset Controls -->
+          <div class="absolute top-5 right-4 z-10 flex flex-col gap-1.5">
+            <button id="zoom-in" title="Zoom In" class="w-9 h-9 rounded-xl bg-white/90 dark:bg-charcoal-950/85 backdrop-blur border border-sand-200 dark:border-charcoal-800 flex items-center justify-center text-charcoal-900 dark:text-sand-100 hover:bg-terracotta-500 hover:text-white transition-all shadow-sm font-bold text-lg">
+              +
+            </button>
+            <button id="zoom-out" title="Zoom Out" class="w-9 h-9 rounded-xl bg-white/90 dark:bg-charcoal-950/85 backdrop-blur border border-sand-200 dark:border-charcoal-800 flex items-center justify-center text-charcoal-900 dark:text-sand-100 hover:bg-terracotta-500 hover:text-white transition-all shadow-sm font-bold text-lg">
+              &minus;
+            </button>
+            <button id="zoom-reset" title="Reset Map View" class="w-9 h-9 rounded-xl bg-white/90 dark:bg-charcoal-950/85 backdrop-blur border border-sand-200 dark:border-charcoal-800 flex items-center justify-center text-charcoal-900 dark:text-sand-100 hover:bg-gold-500 hover:text-charcoal-950 transition-all shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Floating Hover Tooltip -->
+          <div id="map-tooltip" class="pointer-events-none fixed z-50 hidden px-3 py-2 rounded-xl bg-charcoal-950/95 text-sand-50 border border-gold-500/40 shadow-xl text-xs backdrop-blur-md">
+            <div class="flex items-center gap-2">
+              <span id="tooltip-flag" class="text-base"></span>
+              <div>
+                <p id="tooltip-name" class="font-bold text-sm leading-tight"></p>
+                <p id="tooltip-region" class="text-[11px] text-gold-400"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive SVG Container -->
+          <div id="map-container" class="w-full h-[460px] sm:h-[580px] lg:h-[680px] flex items-center justify-center cursor-grab active:cursor-grabbing relative">
+            <!-- Loading State -->
+            <div id="map-loading" class="flex flex-col items-center gap-3 text-center p-6">
+              <div class="w-10 h-10 border-4 border-terracotta-500 border-t-transparent rounded-full animate-spin"></div>
+              <p class="text-sm font-medium text-charcoal-700 dark:text-sand-300">Rendering Cartographic Boundaries...</p>
+            </div>
+          </div>
+
+          <!-- Bottom Legend & Island Micro-Nations Quick-Select Bar -->
+          <div class="p-3.5 bg-white/80 dark:bg-charcoal-950/80 border-t border-sand-200 dark:border-charcoal-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#D99B26]"></span> North</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#C85A32]"></span> West</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#2A7B5C]"></span> Central</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#E07A5F]"></span> East</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#6A994E]"></span> Southern</span>
+            </div>
+            <div class="text-charcoal-700 dark:text-sand-300 font-medium">
+              Tip: Island nations have enlarged interactive markers
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Detailed Country Profile Card & Directory (5 columns on desktop) -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Selected Nation Dossier -->
+          <article id="country-card" class="rounded-3xl bg-white dark:bg-charcoal-900 border border-sand-200 dark:border-charcoal-800 shadow-lg overflow-hidden transition-all">
+            <!-- Country Header Banner -->
+            <div class="p-5 sm:p-6 bg-gradient-to-br from-charcoal-900 via-charcoal-850 to-charcoal-900 text-sand-50 relative overflow-hidden">
+              <div class="absolute -right-6 -bottom-8 text-8xl opacity-15 select-none pointer-events-none" id="card-bg-flag">🇳🇬</div>
+
+              <div class="flex items-start justify-between gap-4 relative z-10">
+                <div class="flex items-center gap-3.5">
+                  <div id="card-flag" class="text-4xl sm:text-5xl bg-charcoal-800/80 p-2.5 rounded-2xl border border-charcoal-700 shadow-inner">
+                    🇳🇬
+                  </div>
+                  <div>
+                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                      <span id="card-region-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-terracotta-500/20 text-terracotta-400 border border-terracotta-500/30">
+                        West Africa
+                      </span>
+                      <span id="card-indep-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider bg-gold-500/20 text-gold-400 border border-gold-500/30">
+                        Indep. 1960
+                      </span>
+                    </div>
+                    <h2 id="card-name" class="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
+                      Nigeria
+                    </h2>
+                    <p id="card-official" class="text-xs text-sand-300 mt-0.5">
+                      Federal Republic of Nigeria
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Add to Compare Action -->
+                <button id="btn-add-compare" class="shrink-0 px-3 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-charcoal-950 font-bold text-xs flex items-center gap-1.5 transition-all shadow-md">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+                  </svg>
+                  <span id="btn-compare-text">Compare</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Dossier Section Tabs -->
+            <div class="grid grid-cols-4 border-b border-sand-200 dark:border-charcoal-800 bg-sand-50 dark:bg-charcoal-950/60 text-xs font-bold">
+              <button data-dossier-tab="political" class="dossier-tab py-2.5 px-2 border-b-2 border-terracotta-500 text-terracotta-600 dark:text-gold-400 dark:border-gold-400 transition-all">
+                Political
+              </button>
+              <button data-dossier-tab="economic" class="dossier-tab py-2.5 px-2 border-b-2 border-transparent text-charcoal-700 dark:text-sand-300 hover:text-charcoal-900 dark:hover:text-white transition-all">
+                Economic
+              </button>
+              <button data-dossier-tab="social" class="dossier-tab py-2.5 px-2 border-b-2 border-transparent text-charcoal-700 dark:text-sand-300 hover:text-charcoal-900 dark:hover:text-white transition-all">
+                Social
+              </button>
+              <button data-dossier-tab="orgs" class="dossier-tab py-2.5 px-2 border-b-2 border-transparent text-charcoal-700 dark:text-sand-300 hover:text-charcoal-900 dark:hover:text-white transition-all">
+                Blocs & AU
+              </button>
+            </div>
+
+            <!-- Dossier Tab Panels -->
+            <div class="p-5 sm:p-6 space-y-4">
+
+              <!-- PANEL 1: POLITICAL FACTS -->
+              <div id="dossier-panel-political" class="dossier-panel space-y-3.5">
+                <div class="p-3.5 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200/80 dark:border-charcoal-800">
+                  <p class="text-[11px] uppercase tracking-wider font-semibold text-terracotta-600 dark:text-gold-400">Current Head of State / Leader</p>
+                  <p id="card-leader" class="text-base font-bold text-charcoal-900 dark:text-white mt-0.5">President Bola Ahmed Tinubu</p>
+                  <p id="card-gov-system" class="text-xs text-charcoal-700 dark:text-sand-300 mt-1">Federal Presidential Republic</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3.5 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200/80 dark:border-charcoal-800">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-charcoal-700 dark:text-sand-300">Independence</p>
+                    <p id="card-independence-year" class="text-sm sm:text-base font-bold text-charcoal-900 dark:text-white mt-0.5">October 1, 1960</p>
+                    <p id="card-independence-from" class="text-[11px] text-charcoal-700 dark:text-sand-300 mt-0.5">From United Kingdom</p>
+                  </div>
+                  <div class="p-3.5 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200/80 dark:border-charcoal-800">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-charcoal-700 dark:text-sand-300">Capital City</p>
+                    <p id="card-capital" class="text-sm sm:text-base font-bold text-charcoal-900 dark:text-white mt-0.5">Abuja</p>
+                    <p id="card-area" class="text-[11px] text-charcoal-700 dark:text-sand-300 mt-0.5">923,768 km²</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANEL 2: ECONOMIC FACTS -->
+              <div id="dossier-panel-economic" class="dossier-panel hidden space-y-3.5">
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3.5 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200/80 dark:border-charcoal-800">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-charcoal-700 dark:text-sand-300">Primary Currency</p>
+                    <p id="card-currency" class="text-sm font-bold text-charcoal-900 dark:text-white mt-0.5">Nigerian Naira (NGN)</p>
+                  </div>
+                  <div class="p-3.5 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200/80 dark:border-charcoal-800">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-charcoal-700 dark:text-sand-300">Key Economic Sectors</p>
+                    <p id="card-sectors" class="text-xs font-semibold text-charcoal-900 dark:text-sand-100 mt-0.5">Energy, Agriculture, Telecoms, Services</p>
+                  </div>
+                </div>
+
+                <div>
+                  <p class="text-[11px] uppercase tracking-wider font-semibold text-charcoal-700 dark:text-sand-300 mb-2">Main Exports</p>
+                  <div id="card-exports" class="flex flex-wrap gap-1.5">
+                    <!-- Populated dynamically -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANEL 3: SOCIAL & DEMOGRAPHIC FACTS -->
+              <div id="dossier-panel-social" class="dossier-panel hidden space-y-3.5">
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3.5 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200/80 dark:border-charcoal-800">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-charcoal-700 dark:text-sand-300">Population</p>
+                    <p id="card-population" class="text-sm sm:text-base font-bold text-charcoal-900 dark:text-white mt-0.5">223,804,000</p>
+                  </div>
+                  <div class="p-3.5 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200/80 dark:border-charcoal-800">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-charcoal-700 dark:text-sand-300">Social & Cultural Profile</p>
+                    <p id="card-social-note" class="text-xs font-semibold text-charcoal-900 dark:text-sand-100 mt-0.5">Over 250 ethnic groups; global hub for Afrobeats & Nollywood</p>
+                  </div>
+                </div>
+
+                <div>
+                  <p class="text-[11px] uppercase tracking-wider font-semibold text-charcoal-700 dark:text-sand-300 mb-2">Official & Major Languages</p>
+                  <div id="card-languages" class="flex flex-wrap gap-1.5">
+                    <!-- Populated dynamically -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANEL 4: INTERNATIONAL ORGANIZATIONS & BLOCS -->
+              <div id="dossier-panel-orgs" class="dossier-panel hidden space-y-3">
+                <p class="text-[11px] uppercase tracking-wider font-semibold text-charcoal-700 dark:text-sand-300">
+                  International & Regional Memberships
+                </p>
+                <div id="card-orgs" class="flex flex-wrap gap-2">
+                  <!-- Populated dynamically -->
+                </div>
+                <p id="card-org-note" class="text-xs text-charcoal-700 dark:text-sand-300 pt-1">
+                  Member of the African Union (AU), ECOWAS, OPEC, and AfCFTA.
+                </p>
+              </div>
+
+              <!-- Persistent Notable Insight Footer -->
+              <div class="p-3.5 rounded-2xl bg-gradient-to-r from-terracotta-500/10 via-gold-500/10 to-emerald-500/10 border border-gold-500/30">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="w-2 h-2 rounded-full bg-gold-500"></span>
+                  <h3 class="text-[11px] font-bold uppercase tracking-wider text-terracotta-600 dark:text-gold-400">Key Nation Insight</h3>
+                </div>
+                <p id="card-fact" class="text-xs sm:text-sm leading-relaxed text-charcoal-800 dark:text-sand-100">
+                  Africa's most populous nation and a global powerhouse in Afrobeats music, Nollywood cinema, literature, and fintech innovation.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Quick Directory List (All 54 Nations / Filtered) -->
+          <div class="rounded-3xl bg-white dark:bg-charcoal-900 border border-sand-200 dark:border-charcoal-800 p-4 shadow-md">
+            <div class="flex items-center justify-between mb-2.5 px-1">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-charcoal-700 dark:text-sand-300">
+                Nations Directory (<span id="directory-count">54</span>)
+              </h3>
+              <span class="text-[11px] text-terracotta-500 dark:text-gold-400 font-medium">Click to inspect</span>
+            </div>
+            <div id="country-directory" class="max-h-52 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 pr-1">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 2: SIDE-BY-SIDE NATION COMPARISON STUDIO
+         ========================================================= -->
+    <section id="view-compare" class="hidden space-y-5">
+      <div class="rounded-3xl bg-white dark:bg-charcoal-900 border border-sand-200 dark:border-charcoal-800 p-6 shadow-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-sand-200 dark:border-charcoal-800">
+          <div>
+            <h2 class="font-display text-2xl font-bold text-charcoal-900 dark:text-white">Nation Comparison Studio</h2>
+            <p class="text-sm text-charcoal-700 dark:text-sand-300 mt-1">Select any two African nations to compare demographics, geography, and heritage side-by-side.</p>
+          </div>
+          <button id="clear-compare" class="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold bg-sand-100 dark:bg-charcoal-800 text-charcoal-800 dark:text-sand-200 hover:bg-terracotta-500 hover:text-white transition-all">
+            Reset Selection
+          </button>
+        </div>
+
+        <!-- Dropdown Selectors for Slot A and Slot B -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-5">
+          <div>
+            <label for="select-compare-a" class="block text-xs font-bold uppercase tracking-wider text-terracotta-500 dark:text-gold-400 mb-1.5">First Nation</label>
+            <select id="select-compare-a" class="w-full p-3 rounded-xl bg-sand-50 dark:bg-charcoal-850 border border-sand-300 dark:border-charcoal-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-terracotta-500">
+            </select>
+          </div>
+          <div>
+            <label for="select-compare-b" class="block text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1.5">Second Nation</label>
+            <select id="select-compare-b" class="w-full p-3 rounded-xl bg-sand-50 dark:bg-charcoal-850 border border-sand-300 dark:border-charcoal-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </select>
+          </div>
+        </div>
+
+        <!-- Comparison Table / Visual Bars -->
+        <div id="comparison-results" class="space-y-4">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 3: INTERACTIVE AFRO ATLAS GEOGRAPHY QUIZ
+         ========================================================= -->
+    <section id="view-quiz" class="hidden">
+      <div class="max-w-2xl mx-auto rounded-3xl bg-white dark:bg-charcoal-900 border border-sand-200 dark:border-charcoal-800 shadow-xl overflow-hidden">
+        <div class="h-2 w-full bg-gradient-to-r from-emerald-500 via-gold-500 to-terracotta-500"></div>
+        <div class="p-6 sm:p-8">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-widest text-terracotta-500 dark:text-gold-400">Pan-African Challenge</span>
+              <h2 class="font-display text-2xl sm:text-3xl font-bold mt-0.5">Afro Atlas Quiz</h2>
+            </div>
+            <div class="text-right">
+              <p class="text-xs text-charcoal-700 dark:text-sand-300 uppercase font-semibold">Score</p>
+              <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400"><span id="quiz-score">0</span> / <span id="quiz-total">0</span></p>
+            </div>
+          </div>
+
+          <!-- Question Card -->
+          <div id="quiz-body" class="space-y-5">
+            <div class="p-5 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200 dark:border-charcoal-800 text-center">
+              <div id="quiz-visual" class="text-5xl mb-3">🌍</div>
+              <p id="quiz-prompt" class="text-lg font-bold text-charcoal-900 dark:text-white">
+                Loading question...
+              </p>
+            </div>
+
+            <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Options rendered dynamically -->
+            </div>
+
+            <div id="quiz-feedback" class="hidden p-4 rounded-2xl text-sm font-medium"></div>
+
+            <div class="flex justify-end pt-2">
+              <button id="quiz-next" class="px-6 py-2.5 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white font-bold text-sm transition-all shadow-md">
+                Next Question &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification Box (Replaces alert) -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 px-4 py-3 rounded-2xl bg-charcoal-900 text-sand-50 border border-gold-500/50 shadow-2xl text-sm font-medium flex items-center gap-2.5">
+    <span class="w-2.5 h-2.5 rounded-full bg-gold-400"></span>
+    <span id="toast-message"></span>
+  </div>
+
+  <!-- Application Logic & Comprehensive 54-Nation Dataset -->
+  <script>
+    /**
+     * Organization Metadata Descriptions for Rich Tooltips & Badges
+     */
+    const ORG_LABELS = {
+      AU: "African Union",
+      "AU (Suspended)": "AU (Currently Suspended)",
+      ECOWAS: "ECOWAS (West Africa)",
+      AES: "Alliance of Sahel States (AES)",
+      OPEC: "OPEC (Petroleum Exporting)",
+      SADC: "SADC (Southern Africa)",
+      EAC: "East African Community (EAC)",
+      ECCAS: "ECCAS (Central Africa)",
+      COMESA: "COMESA (Eastern & Southern)",
+      UMA: "Arab Maghreb Union (UMA)",
+      IGAD: "IGAD (Horn of Africa)",
+      CEMAC: "CEMAC Monetary Union",
+      WAEMU: "WAEMU / UEMOA (CFA)",
+      SACU: "SACU Customs Union",
+      AfCFTA: "AfCFTA Free Trade Area",
+      Commonwealth: "Commonwealth of Nations",
+      OIF: "La Francophonie (OIF)",
+      CPLP: "CPLP (Lusophone)",
+      "Arab League": "League of Arab States"
+    };
+
+    /**
+     * Comprehensive Dataset of All 54 Sovereign African Nations (Updated for Late 2026)
+     * Includes Political (leader, govSystem, independenceYear, independenceDate, independenceFrom),
+     * Economic (exports, sectors, currency), Social (population, capital, languages, socialNote),
+     * and International Organization Memberships (orgs, orgNote).
+     */
+    const AFRICAN_COUNTRIES = [
+      {
+        id: "012", name: "Algeria", official: "People's Democratic Republic of Algeria", region: "North Africa",
+        capital: "Algiers", population: 46814000, area: 2381741,
+        leader: "President Abdelmadjid Tebboune", govSystem: "Semi-Presidential Republic",
+        independenceYear: 1962, independenceDate: "July 5, 1962", independenceFrom: "France",
+        exports: ["Crude Oil", "Natural Gas", "Refined Petroleum", "Fertilizers", "Ammonia"],
+        sectors: "Hydrocarbons, Petrochemicals, Agriculture, Construction",
+        currency: "Algerian Dinar (DZD)",
+        languages: ["Arabic", "Tamazight", "French"],
+        socialNote: "Predominantly Arab-Amazigh society with deep Mediterranean and Saharan cultural traditions.",
+        orgs: ["AU", "OPEC", "UMA", "Arab League", "AfCFTA"],
+        orgNote: "Active OPEC member and founding state of the African Union and Arab Maghreb Union.",
+        coords: [2.6, 28.0], flag: "🇩🇿",
+        fact: "Africa's largest country by land area and a major natural gas supplier to Europe, home to seven UNESCO World Heritage sites."
+      },
+      {
+        id: "024", name: "Angola", official: "Republic of Angola", region: "Southern Africa",
+        capital: "Luanda", population: 37885000, area: 1246700,
+        leader: "President João Lourenço", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1975, independenceDate: "November 11, 1975", independenceFrom: "Portugal",
+        exports: ["Crude Oil", "Diamonds", "Refined Petroleum", "Liquefied Natural Gas", "Granite"],
+        sectors: "Oil & Gas, Diamond Mining, Agriculture, Fisheries",
+        currency: "Angolan Kwanza (AOA)",
+        languages: ["Portuguese", "Umbundu", "Kimbundu", "Kikongo"],
+        socialNote: "Rich Bantu heritage blending Ovimbundu, Ambundu, and Bakongo cultures with Lusophone traditions.",
+        orgs: ["AU", "SADC", "ECCAS", "CPLP", "AfCFTA"],
+        orgNote: "Member of AU, SADC, ECCAS, and CPLP; departed OPEC in January 2024 to focus on domestic output.",
+        coords: [17.8, -11.2], flag: "🇦🇴",
+        fact: "One of Africa's top oil and diamond producers, famed for Kalandula Falls and the giant sable antelope."
+      },
+      {
+        id: "204", name: "Benin", official: "Republic of Benin", region: "West Africa",
+        capital: "Porto-Novo", population: 14462000, area: 114763,
+        leader: "President Patrice Talon", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1960, independenceDate: "August 1, 1960", independenceFrom: "France",
+        exports: ["Raw Cotton", "Cashew Nuts", "Gold", "Shea Butter", "Refined Petroleum"],
+        sectors: "Agriculture (Cotton), Port Logistics (Cotonou), Commerce",
+        currency: "West African CFA Franc (XOF)",
+        languages: ["French", "Fon", "Yoruba", "Bariba"],
+        socialNote: "Birthplace of Vodun (Voodoo) and historic seat of the Kingdom of Dahomey.",
+        orgs: ["AU", "ECOWAS", "WAEMU", "OIF", "AfCFTA"],
+        orgNote: "Active ECOWAS and WAEMU member state serving as a major coastal trade corridor for West Africa.",
+        coords: [2.3, 9.3], flag: "🇧🇯",
+        fact: "Celebrated for the Royal Palaces of Abomey and its pioneering restitution of royal bronze treasures."
+      },
+      {
+        id: "072", name: "Botswana", official: "Republic of Botswana", region: "Southern Africa",
+        capital: "Gaborone", population: 2521000, area: 581730,
+        leader: "President Duma Boko", govSystem: "Parliamentary Republic",
+        independenceYear: 1966, independenceDate: "September 30, 1966", independenceFrom: "United Kingdom",
+        exports: ["Gem Diamonds", "Copper-Nickel", "Soda Ash", "Beef", "Gold"],
+        sectors: "Diamond Mining, High-Value Eco-Tourism, Financial Services",
+        currency: "Botswana Pula (BWP)",
+        languages: ["English", "Setswana"],
+        socialNote: "One of Africa's longest-standing multiparty democracies with strong conservation stewardship.",
+        orgs: ["AU", "SADC", "SACU", "Commonwealth", "AfCFTA"],
+        orgNote: "Hosts the headquarters of the Southern African Development Community (SADC) in Gaborone.",
+        coords: [24.6, -22.3], flag: "🇧🇼",
+        fact: "The world's top producer of gem-quality diamonds by value and home to the Okavango Delta."
+      },
+      {
+        id: "854", name: "Burkina Faso", official: "Burkina Faso", region: "West Africa",
+        capital: "Ouagadougou", population: 23548000, area: 274222,
+        leader: "President Ibrahim Traoré (Transitional)", govSystem: "Military Transitional Government",
+        independenceYear: 1960, independenceDate: "August 5, 1960", independenceFrom: "France",
+        exports: ["Gold", "Raw Cotton", "Zinc Ore", "Sesame Seeds", "Cashew Nuts"],
+        sectors: "Gold Mining, Cotton & Subsistence Agriculture, Livestock",
+        currency: "West African CFA Franc (XOF)",
+        languages: ["Mooré", "Fula", "Dioula", "French"],
+        socialNote: "Over 60 ethnic groups led by the Mossi; renowned for bronze casting and FESPACO cinema.",
+        orgs: ["AU (Suspended)", "AES", "WAEMU", "AfCFTA"],
+        orgNote: "Co-founder of the Alliance of Sahel States (AES) after withdrawing from ECOWAS in 2024–2025.",
+        coords: [-1.5, 12.2], flag: "🇧🇫",
+        fact: "Name means 'Land of Incorruptible People'; Ouagadougou hosts FESPACO, Africa's premier film festival."
+      },
+      {
+        id: "108", name: "Burundi", official: "Republic of Burundi", region: "East Africa",
+        capital: "Gitega", population: 14047000, area: 27834,
+        leader: "President Évariste Ndayishimiye", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1962, independenceDate: "July 1, 1962", independenceFrom: "Belgium",
+        exports: ["Coffee", "Gold", "Tea", "Rare Earth Ores", "Niobium & Tantalum"],
+        sectors: "Agriculture (Coffee & Tea), Mining, Fisheries on Lake Tanganyika",
+        currency: "Burundian Franc (BIF)",
+        languages: ["Kirundi", "French", "English"],
+        socialNote: "One of Africa's few nations where nearly the entire population speaks a single indigenous language (Kirundi).",
+        orgs: ["AU", "EAC", "ECCAS", "COMESA", "AfCFTA"],
+        orgNote: "Member of the East African Community (EAC), ECCAS, COMESA, and the African Union.",
+        coords: [29.9, -3.3], flag: "🇧🇮",
+        fact: "Famous for the Royal Drummers of Burundi and its scenic shoreline along Lake Tanganyika."
+      },
+      {
+        id: "132", name: "Cabo Verde", official: "Republic of Cabo Verde", region: "West Africa",
+        capital: "Praia", population: 524000, area: 4033,
+        leader: "President José Maria Neves", govSystem: "Semi-Presidential Republic",
+        independenceYear: 1975, independenceDate: "July 5, 1975", independenceFrom: "Portugal",
+        exports: ["Processed Fish & Seafood", "Footwear", "Textiles", "Grogue Rum", "Salt"],
+        sectors: "Tourism, Maritime Services, Remittances, Renewable Energy",
+        currency: "Cape Verdean Escudo (CVE)",
+        languages: ["Portuguese", "Cape Verdean Creole (Kabuverdianu)"],
+        socialNote: "Vibrant Afro-Portuguese Creole island culture celebrated globally for morna and coladeira music.",
+        orgs: ["AU", "ECOWAS", "CPLP", "OIF", "AfCFTA"],
+        orgNote: "Active ECOWAS member state and model island democracy in West Africa.",
+        coords: [-23.6, 15.1], isIsland: true, flag: "🇨🇻",
+        fact: "A volcanic 10-island Atlantic archipelago generating over 25% of its electricity from wind and solar."
+      },
+      {
+        id: "120", name: "Cameroon", official: "Republic of Cameroon", region: "Central Africa",
+        capital: "Yaoundé", population: 29123000, area: 475442,
+        leader: "President Paul Biya", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1960, independenceDate: "January 1, 1960", independenceFrom: "France & United Kingdom",
+        exports: ["Crude Oil", "Cocoa Beans", "Liquefied Natural Gas", "Sawn Timber", "Bananas"],
+        sectors: "Oil & Gas, Cocoa & Forestry, Aluminum Smelting, Port Transit",
+        currency: "Central African CFA Franc (XAF)",
+        languages: ["French", "English", "Fulfulde", "Ewondo"],
+        socialNote: "Over 250 linguistic groups spanning Francophone and Anglophone regions.",
+        orgs: ["AU", "ECCAS", "CEMAC", "Commonwealth", "OIF", "AfCFTA"],
+        orgNote: "Economic anchor of CEMAC and ECCAS, and a member of both the Commonwealth and OIF.",
+        coords: [12.3, 7.3], flag: "🇨🇲",
+        fact: "Known as 'Africa in Miniature' for encompassing beaches, deserts, mountains, rainforests, and savannas."
+      },
+      {
+        id: "140", name: "Central African Republic", official: "Central African Republic", region: "Central Africa",
+        capital: "Bangui", population: 5330000, area: 622984,
+        leader: "President Faustin-Archange Touadéra", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1960, independenceDate: "August 13, 1960", independenceFrom: "France",
+        exports: ["Rough Diamonds", "Gold", "Sawn Timber", "Raw Cotton", "Coffee"],
+        sectors: "Forestry, Diamond & Gold Mining, Subsistence Agriculture",
+        currency: "Central African CFA Franc (XAF)",
+        languages: ["Sango", "French"],
+        socialNote: "Sango serves as a unifying national lingua franca alongside French across diverse communities.",
+        orgs: ["AU", "ECCAS", "CEMAC", "OIF", "AfCFTA"],
+        orgNote: "Member of the African Union, ECCAS, and the CEMAC monetary union.",
+        coords: [20.9, 6.6], flag: "🇨🇫",
+        fact: "Protects Dzanga-Sangha National Park, a vital sanctuary for western lowland gorillas and forest elephants."
+      },
+      {
+        id: "148", name: "Chad", official: "Republic of Chad", region: "Central Africa",
+        capital: "N'Djamena", population: 20299000, area: 1284000,
+        leader: "President Mahamat Idriss Déby", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1960, independenceDate: "August 11, 1960", independenceFrom: "France",
+        exports: ["Crude Oil", "Gold", "Raw Cotton", "Gum Arabic", "Sesame Seeds"],
+        sectors: "Petroleum Extraction, Livestock Pastoralism, Cotton & Gum Arabic",
+        currency: "Central African CFA Franc (XAF)",
+        languages: ["French", "Arabic", "Sara"],
+        socialNote: "Crossroads of Saharan, Sahelian, and Central African cultures with over 200 ethnic groups.",
+        orgs: ["AU", "ECCAS", "CEMAC", "OIF", "AfCFTA"],
+        orgNote: "Member of AU, ECCAS, and CEMAC; key strategic state in the Lake Chad Basin.",
+        coords: [18.7, 15.4], flag: "🇹🇩",
+        fact: "Home to the Ennedi Massif sandstone formations and the Tibesti Mountains, the highest peaks in the Sahara."
+      },
+      {
+        id: "174", name: "Comoros", official: "Union of the Comoros", region: "East Africa",
+        capital: "Moroni", population: 866000, area: 2235,
+        leader: "President Azali Assoumani", govSystem: "Federal Presidential Republic",
+        independenceYear: 1975, independenceDate: "July 6, 1975", independenceFrom: "France",
+        exports: ["Cloves", "Vanilla", "Ylang-Ylang Essential Oil", "Copra", "Fish"],
+        sectors: "Spice & Perfume Agriculture, Fisheries, Diaspora Remittances",
+        currency: "Comorian Franc (KMF)",
+        languages: ["Comorian (Shikomori)", "Arabic", "French"],
+        socialNote: "Blends Swahili, Arab, Malagasy, and French island heritage in the Mozambique Channel.",
+        orgs: ["AU", "SADC", "COMESA", "Arab League", "OIF", "AfCFTA"],
+        orgNote: "Member of the African Union, SADC, COMESA, and the League of Arab States.",
+        coords: [43.3, -11.6], isIsland: true, flag: "🇰🇲",
+        fact: "Known as the 'Perfumed Isles' as the world's top producer of ylang-ylang essence used in luxury perfumery."
+      },
+      {
+        id: "178", name: "Congo", official: "Republic of the Congo", region: "Central Africa",
+        capital: "Brazzaville", population: 6332000, area: 342000,
+        leader: "President Denis Sassou Nguesso", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1960, independenceDate: "August 15, 1960", independenceFrom: "France",
+        exports: ["Crude Oil", "Refined Copper", "Sawn Timber", "Plywood", "Sugar"],
+        sectors: "Offshore Petroleum, Forestry, Copper Mining, Port Logistics (Pointe-Noire)",
+        currency: "Central African CFA Franc (XAF)",
+        languages: ["French", "Kituba", "Lingala"],
+        socialNote: "Brazzaville and Kinshasa sit facing each other across the Congo River as the closest capitals on Earth.",
+        orgs: ["AU", "OPEC", "ECCAS", "CEMAC", "OIF", "AfCFTA"],
+        orgNote: "Active OPEC member state and host of the World Health Organization (WHO) Regional Office for Africa.",
+        coords: [15.8, -0.2], flag: "🇨🇬",
+        fact: "Over 65% covered by tropical forest, including the peatlands of the Cuvette Centrale carbon sink."
+      },
+      {
+        id: "384", name: "Côte d'Ivoire", official: "Republic of Côte d'Ivoire", region: "West Africa",
+        capital: "Yamoussoukro", population: 31934000, area: 322463,
+        leader: "President Alassane Ouattara", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1960, independenceDate: "August 7, 1960", independenceFrom: "France",
+        exports: ["Cocoa Beans", "Gold", "Raw Cashew Nuts", "Natural Rubber", "Refined Petroleum"],
+        sectors: "Agro-Processing (Cocoa & Cashews), Mining, Energy, Financial Hub (Abidjan)",
+        currency: "West African CFA Franc (XOF)",
+        languages: ["French", "Baoulé", "Dioula", "Bété", "Senufo"],
+        socialNote: "Economic powerhouse of Francophone West Africa, famed for Zouglou and Coupé-Décalé music.",
+        orgs: ["AU", "ECOWAS", "WAEMU", "OIF", "AfCFTA"],
+        orgNote: "Largest economy in WAEMU and a leading pillar of ECOWAS.",
+        coords: [-5.5, 7.5], flag: "🇨🇮",
+        fact: "Produces over 40% of the world's cocoa beans and hosts the Basilica of Our Lady of Peace in Yamoussoukro."
+      },
+      {
+        id: "180", name: "DR Congo", official: "Democratic Republic of the Congo", region: "Central Africa",
+        capital: "Kinshasa", population: 109276000, area: 2344858,
+        leader: "President Félix Tshisekedi", govSystem: "Semi-Presidential Republic",
+        independenceYear: 1960, independenceDate: "June 30, 1960", independenceFrom: "Belgium",
+        exports: ["Refined Copper", "Cobalt", "Industrial Diamonds", "Gold", "Coltan & Tin"],
+        sectors: "Critical Minerals Mining, Hydropower Potential, Forestry, Agriculture",
+        currency: "Congolese Franc (CDF)",
+        languages: ["French", "Lingala", "Swahili", "Tshiluba", "Kikongo"],
+        socialNote: "Global epicenter of Congolese Rumba (UNESCO Intangible Heritage) and home to over 200 ethnic groups.",
+        orgs: ["AU", "SADC", "EAC", "ECCAS", "COMESA", "OIF", "AfCFTA"],
+        orgNote: "Uniquely bridges Central, East, and Southern Africa as a member of SADC, EAC, ECCAS, and COMESA.",
+        coords: [23.6, -2.8], flag: "🇨🇩",
+        fact: "Supplies over 70% of the world's cobalt—essential for electric vehicle batteries—and houses the Congo Rainforest."
+      },
+      {
+        id: "262", name: "Djibouti", official: "Republic of Djibouti", region: "East Africa",
+        capital: "Djibouti", population: 1168000, area: 23200,
+        leader: "President Ismaïl Omar Guelleh", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1977, independenceDate: "June 27, 1977", independenceFrom: "France",
+        exports: ["Re-exported Goods", "Livestock", "Salt", "Hides & Skins", "Coffee"],
+        sectors: "Deepwater Port Logistics, Maritime Transshipment, Telecommunications",
+        currency: "Djiboutian Franc (DJF)",
+        languages: ["French", "Arabic", "Somali", "Afar"],
+        socialNote: "Strategic Red Sea crossroads uniting Somali and Afar nomadic and maritime heritage.",
+        orgs: ["AU", "IGAD", "COMESA", "Arab League", "OIF", "AfCFTA"],
+        orgNote: "Hosts the headquarters of the Intergovernmental Authority on Development (IGAD).",
+        coords: [42.5, 11.8], flag: "🇩🇯",
+        fact: "Home to Lake Assal, Africa's lowest point at 155 meters below sea level, and serves as Ethiopia's main sea gateway."
+      },
+      {
+        id: "818", name: "Egypt", official: "Arab Republic of Egypt", region: "North Africa",
+        capital: "Cairo", population: 116538000, area: 1002450,
+        leader: "President Abdel Fattah El-Sisi", govSystem: "Semi-Presidential Republic",
+        independenceYear: 1922, independenceDate: "February 28, 1922", independenceFrom: "United Kingdom",
+        exports: ["Natural Gas & Petroleum", "Fertilizers", "Gold", "Citrus Fruits", "Textiles"],
+        sectors: "Suez Canal Transit, Tourism, Natural Gas, Manufacturing, Agriculture",
+        currency: "Egyptian Pound (EGP)",
+        languages: ["Arabic"],
+        socialNote: "Africa's third most populous nation and a historic center of Arab cinema, literature, and scholarship.",
+        orgs: ["AU", "COMESA", "Arab League", "OIF", "AfCFTA"],
+        orgNote: "Founding AU member, COMESA member, and headquarters of the League of Arab States in Cairo.",
+        coords: [30.8, 26.8], flag: "🇪🇬",
+        fact: "Cradle of ancient Pharaonic civilization and operator of the Suez Canal, which carries ~12% of global trade."
+      },
+      {
+        id: "226", name: "Equatorial Guinea", official: "Republic of Equatorial Guinea", region: "Central Africa",
+        capital: "Malabo", population: 1892000, area: 28051,
+        leader: "President Teodoro Obiang Nguema Mbasogo", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1968, independenceDate: "October 12, 1968", independenceFrom: "Spain",
+        exports: ["Crude Oil", "Liquefied Natural Gas", "Methanol", "Timber", "Cocoa"],
+        sectors: "Hydrocarbons, Petrochemicals, Forestry, Construction",
+        currency: "Central African CFA Franc (XAF)",
+        languages: ["Spanish", "French", "Portuguese", "Fang", "Bubi"],
+        socialNote: "The only sovereign African nation where Spanish is an official language, spanning mainland and island territories.",
+        orgs: ["AU", "OPEC", "ECCAS", "CEMAC", "CPLP", "AfCFTA"],
+        orgNote: "Active OPEC member state (joined 2017) as well as member of ECCAS, CEMAC, and CPLP.",
+        coords: [10.2, 1.6], flag: "🇬🇶",
+        fact: "Spans mainland Río Muni and volcanic Bioko Island, where the capital Malabo is located."
+      },
+      {
+        id: "232", name: "Eritrea", official: "State of Eritrea", region: "East Africa",
+        capital: "Asmara", population: 3535000, area: 117600,
+        leader: "President Isaias Afwerki", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1993, independenceDate: "May 24, 1993", independenceFrom: "Ethiopia (UN-monitored referendum)",
+        exports: ["Zinc Ore", "Copper Ore", "Gold", "Silver", "Livestock"],
+        sectors: "Polymetallic Mining, Red Sea Fisheries, Agriculture",
+        currency: "Eritrean Nakfa (ERN)",
+        languages: ["Tigrinya", "Arabic", "English", "Tigre"],
+        socialNote: "Nine recognized ethnolinguistic communities across the highlands and Red Sea Dahlak Archipelago.",
+        orgs: ["AU", "COMESA", "IGAD", "AfCFTA"],
+        orgNote: "Member of the African Union, COMESA, and IGAD.",
+        coords: [39.7, 15.1], flag: "🇪🇷",
+        fact: "Asmara is a UNESCO World Heritage site celebrated for its intact early 20th-century modernist architecture."
+      },
+      {
+        id: "748", name: "Eswatini", official: "Kingdom of Eswatini", region: "Southern Africa",
+        capital: "Mbabane (Admin) / Lobamba (Royal)", population: 1242000, area: 17364,
+        leader: "King Mswati III (PM Russell Dlamini)", govSystem: "Absolute Monarchy",
+        independenceYear: 1968, independenceDate: "September 6, 1968", independenceFrom: "United Kingdom",
+        exports: ["Soft Drink Concentrates", "Raw Sugar", "Timber & Wood Pulp", "Textiles", "Citrus"],
+        sectors: "Agro-Processing (Sugar & Concentrates), Forestry, Manufacturing",
+        currency: "Swazi Lilangeni (SZL)",
+        languages: ["Swazi (siSwati)", "English"],
+        socialNote: "Culturally cohesive kingdom preserving traditional ceremonies including Umhlanga and Incwala.",
+        orgs: ["AU", "SADC", "COMESA", "SACU", "Commonwealth", "AfCFTA"],
+        orgNote: "Member of the African Union, SADC, COMESA, and the Southern African Customs Union (SACU).",
+        coords: [31.4, -26.5], flag: "🇸🇿",
+        fact: "Home to Sibebe Rock, the world's second-largest exposed granite monolith after Uluru."
+      },
+      {
+        id: "231", name: "Ethiopia", official: "Federal Democratic Republic of Ethiopia", region: "East Africa",
+        capital: "Addis Ababa", population: 132059000, area: 1104300,
+        leader: "Prime Minister Abiy Ahmed (President Taye Atske Selassie)", govSystem: "Federal Parliamentary Republic",
+        independenceYear: 1896, independenceDate: "Never Colonized (Battle of Adwa 1896)", independenceFrom: "Sovereign Antiquity",
+        exports: ["Arabica Coffee", "Gold", "Cut Flowers", "Oilseeds (Sesame)", "Pulses"],
+        sectors: "Agriculture, Aviation (Ethiopian Airlines), Hydropower, Manufacturing",
+        currency: "Ethiopian Birr (ETB)",
+        languages: ["Amharic", "Oromo", "Tigrinya", "Somali", "Afar"],
+        socialNote: "Africa's second most populous nation, using its own 13-month calendar and ancient Ge'ez script.",
+        orgs: ["AU", "COMESA", "IGAD", "AfCFTA"],
+        orgNote: "Hosts the permanent headquarters of the African Union (AU) and UNECA in Addis Ababa.",
+        coords: [40.4, 9.1], flag: "🇪🇹",
+        fact: "Birthplace of Arabica coffee, never colonized, and home to the Grand Ethiopian Renaissance Dam."
+      },
+      {
+        id: "266", name: "Gabon", official: "Gabonese Republic", region: "Central Africa",
+        capital: "Libreville", population: 2538000, area: 267668,
+        leader: "President Brice Oligui Nguema", govSystem: "Presidential Republic",
+        independenceYear: 1960, independenceDate: "August 17, 1960", independenceFrom: "France",
+        exports: ["Crude Oil", "Manganese Ore", "Sawn Timber", "Plywood", "Natural Rubber"],
+        sectors: "Petroleum, Manganese Mining, Sustainable Forestry, Eco-Tourism",
+        currency: "Central African CFA Franc (XAF)",
+        languages: ["French", "Fang", "Myene", "Punu"],
+        socialNote: "High urbanization rate alongside strong forest conservation across 13 national parks.",
+        orgs: ["AU", "OPEC", "ECCAS", "CEMAC", "Commonwealth", "OIF", "AfCFTA"],
+        orgNote: "Active OPEC member, hosts the ECCAS headquarters in Libreville, and joined the Commonwealth in 2022.",
+        coords: [11.6, -0.8], flag: "🇬🇦",
+        fact: "Over 85% forested and the world's second-largest producer of high-grade manganese ore."
+      },
+      {
+        id: "270", name: "Gambia", official: "Republic of The Gambia", region: "West Africa",
+        capital: "Banjul", population: 2759000, area: 11295,
+        leader: "President Adama Barrow", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1965, independenceDate: "February 18, 1965", independenceFrom: "United Kingdom",
+        exports: ["Groundnuts (Peanuts)", "Cashew Nuts", "Fish & Seafood", "Timber", "Zircon"],
+        sectors: "Coastal Tourism, Groundnut & Cashew Farming, Fisheries",
+        currency: "Gambian Dalasi (GMD)",
+        languages: ["English", "Mandinka", "Wolof", "Fula", "Jola"],
+        socialNote: "Known as the 'Smiling Coast of Africa,' hugging the navigable Gambia River.",
+        orgs: ["AU", "ECOWAS", "Commonwealth", "AfCFTA"],
+        orgNote: "Active member of ECOWAS, the African Union, and the Commonwealth.",
+        coords: [-15.3, 13.4], flag: "🇬🇲",
+        fact: "Smallest country on mainland Africa, celebrated for Kunta Kinteh Island and over 560 bird species."
+      },
+      {
+        id: "288", name: "Ghana", official: "Republic of Ghana", region: "West Africa",
+        capital: "Accra", population: 34427000, area: 238533,
+        leader: "President John Dramani Mahama", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1957, independenceDate: "March 6, 1957", independenceFrom: "United Kingdom",
+        exports: ["Gold", "Cocoa Beans", "Crude Oil", "Manganese", "Cashew Nuts"],
+        sectors: "Gold & Hydrocarbon Extraction, Cocoa Agriculture, Services & Tech",
+        currency: "Ghanaian Cedi (GHS)",
+        languages: ["English", "Akan (Twi/Fante)", "Ewe", "Ga", "Dagbani"],
+        socialNote: "Cradle of Pan-Africanism, Kente weaving, Highlife music, and vibrant democratic transitions.",
+        orgs: ["AU", "ECOWAS", "Commonwealth", "AfCFTA"],
+        orgNote: "Hosts the Secretariat of the African Continental Free Trade Area (AfCFTA) in Accra.",
+        coords: [-1.0, 7.9], flag: "🇬🇭",
+        fact: "Africa's largest gold producer and the first sub-Saharan nation to gain independence in 1957."
+      },
+      {
+        id: "324", name: "Guinea", official: "Republic of Guinea", region: "West Africa",
+        capital: "Conakry", population: 14754000, area: 245857,
+        leader: "President Mamadi Doumbouya (Transitional)", govSystem: "Military Transitional Government",
+        independenceYear: 1958, independenceDate: "October 2, 1958", independenceFrom: "France",
+        exports: ["Bauxite (Aluminum Ore)", "Gold", "Iron Ore", "Diamonds", "Cocoa & Coffee"],
+        sectors: "Bauxite & Iron Ore Mining (Simandou), Hydropower, Agriculture",
+        currency: "Guinean Franc (GNF)",
+        languages: ["French", "Fula (Pular)", "Maninka", "Susu"],
+        socialNote: "First Francophone sub-Saharan territory to vote for immediate independence in 1958.",
+        orgs: ["AU (Suspended)", "ECOWAS", "OIF", "AfCFTA"],
+        orgNote: "Member of ECOWAS (under transition monitoring) and the African Union.",
+        coords: [-9.6, 9.9], flag: "🇬🇳",
+        fact: "Holds the world's largest reserves of bauxite and the massive Simandou high-grade iron ore deposit."
+      },
+      {
+        id: "624", name: "Guinea-Bissau", official: "Republic of Guinea-Bissau", region: "West Africa",
+        capital: "Bissau", population: 2201000, area: 36125,
+        leader: "President Horta N'Tam (Transitional)", govSystem: "Transitional Administration",
+        independenceYear: 1973, independenceDate: "September 24, 1973 (Rec. 1974)", independenceFrom: "Portugal",
+        exports: ["Raw Cashew Nuts", "Fish & Seafood", "Timber", "Gold", "Palm Kernels"],
+        sectors: "Cashew Farming (Over 85% of exports), Artisanal Fisheries",
+        currency: "West African CFA Franc (XOF)",
+        languages: ["Portuguese", "Guinea-Bissau Kriol", "Balanta", "Fula"],
+        socialNote: "Kriol unites over 20 ethnic groups across the mainland and the 88-island Bijagós Archipelago.",
+        orgs: ["AU", "ECOWAS", "WAEMU", "CPLP", "AfCFTA"],
+        orgNote: "Member of ECOWAS, WAEMU, and the Community of Portuguese Language Countries (CPLP).",
+        coords: [-15.1, 11.8], flag: "🇬🇼",
+        fact: "Among the world's top exporters of raw cashew nuts and home to the UNESCO Bijagós Biosphere Reserve."
+      },
+      {
+        id: "404", name: "Kenya", official: "Republic of Kenya", region: "East Africa",
+        capital: "Nairobi", population: 56432000, area: 580367,
+        leader: "President William Ruto", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1963, independenceDate: "December 12, 1963", independenceFrom: "United Kingdom",
+        exports: ["Black Tea", "Cut Flowers", "Coffee", "Titanium Ores", "Avocados & Apparel"],
+        sectors: "Fintech & ICT ('Silicon Savannah'), Horticulture, Tourism, Logistics",
+        currency: "Kenyan Shilling (KES)",
+        languages: ["Swahili", "English", "Kikuyu", "Luo", "Kalenjin"],
+        socialNote: "Pioneer of mobile money (M-Pesa) and home to over 40 distinct cultural communities.",
+        orgs: ["AU", "EAC", "COMESA", "IGAD", "Commonwealth", "AfCFTA"],
+        orgNote: "Largest economy in the East African Community (EAC) and host of UNEP & UN-Habitat in Nairobi.",
+        coords: [37.9, -0.02], flag: "🇰🇪",
+        fact: "Generates over 85% of its electricity from renewable geothermal, hydro, wind, and solar sources."
+      },
+      {
+        id: "426", name: "Lesotho", official: "Kingdom of Lesotho", region: "Southern Africa",
+        capital: "Maseru", population: 2337000, area: 30355,
+        leader: "King Letsie III (PM Sam Matekane)", govSystem: "Parliamentary Constitutional Monarchy",
+        independenceYear: 1966, independenceDate: "October 4, 1966", independenceFrom: "United Kingdom",
+        exports: ["Textiles & Apparel", "Gem Diamonds", "Water (Highlands Project)", "Wool & Mohair"],
+        sectors: "Garment Manufacturing, Diamond Mining, Hydropower & Water Exports",
+        currency: "Lesotho Loti (LSL)",
+        languages: ["Sesotho", "English"],
+        socialNote: "Mountain kingdom famous for Basotho blankets, mokorotlo hats, and high-altitude pony trekking.",
+        orgs: ["AU", "SADC", "SACU", "Commonwealth", "AfCFTA"],
+        orgNote: "Member of AU, SADC, SACU, and the Commonwealth.",
+        coords: [28.2, -29.6], flag: "🇱🇸",
+        fact: "The only independent country in the world lying entirely above 1,000 meters in elevation."
+      },
+      {
+        id: "430", name: "Liberia", official: "Republic of Liberia", region: "West Africa",
+        capital: "Monrovia", population: 5612000, area: 111369,
+        leader: "President Joseph Boakai", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1847, independenceDate: "July 26, 1847", independenceFrom: "American Colonization Society",
+        exports: ["Iron Ore", "Gold", "Natural Rubber", "Diamonds", "Cocoa Beans"],
+        sectors: "Iron Ore & Gold Mining, Rubber Plantations, Maritime Registry",
+        currency: "Liberian Dollar (LRD)",
+        languages: ["English", "Kpelle", "Bassa", "Grebo", "Vai"],
+        socialNote: "Africa's oldest modern republic, blending 16 indigenous ethnic groups with settler heritage.",
+        orgs: ["AU", "ECOWAS", "AfCFTA"],
+        orgNote: "Founding member of the African Union (via OAU) and active ECOWAS member state.",
+        coords: [-9.4, 6.4], flag: "🇱🇷",
+        fact: "Founded in 1847 and operates one of the world's largest international ship registries."
+      },
+      {
+        id: "434", name: "Libya", official: "State of Libya", region: "North Africa",
+        capital: "Tripoli", population: 7381000, area: 1759540,
+        leader: "Chair Mohamed al-Menfi (PM Abdul Hamid Dbeibeh)", govSystem: "Provisional Unity Government",
+        independenceYear: 1951, independenceDate: "December 24, 1951", independenceFrom: "Italy / UN Trusteeship",
+        exports: ["Crude Oil", "Natural Gas", "Refined Petroleum", "Gold", "Iron & Steel"],
+        sectors: "Hydrocarbons (Over 90% of export revenue), Construction",
+        currency: "Libyan Dinar (LYD)",
+        languages: ["Arabic", "Tamazight"],
+        socialNote: "Mediterranean and Saharan heritage spanning Tripolitania, Cyrenaica, and Fezzan.",
+        orgs: ["AU", "OPEC", "COMESA", "UMA", "Arab League", "AfCFTA"],
+        orgNote: "Holds Africa's largest proven crude oil reserves and is a long-standing OPEC member.",
+        coords: [17.2, 26.3], flag: "🇱🇾",
+        fact: "Boasts the longest Mediterranean coastline in Africa and Roman UNESCO ruins at Leptis Magna."
+      },
+      {
+        id: "450", name: "Madagascar", official: "Republic of Madagascar", region: "Southern Africa",
+        capital: "Antananarivo", population: 31964000, area: 587041,
+        leader: "President Michael Randrianirina (Transitional)", govSystem: "Transitional Administration",
+        independenceYear: 1960, independenceDate: "June 26, 1960", independenceFrom: "France",
+        exports: ["Bourbon Vanilla", "Nickel & Cobalt", "Cloves", "Textiles", "Graphite"],
+        sectors: "Agriculture (Vanilla & Cloves), Nickel/Graphite Mining, Eco-Tourism",
+        currency: "Malagasy Ariary (MGA)",
+        languages: ["Malagasy", "French"],
+        socialNote: "Unique Austronesian and East African cultural fusion united by the Malagasy language.",
+        orgs: ["AU", "SADC", "COMESA", "OIF", "AfCFTA"],
+        orgNote: "Member of the African Union, SADC, COMESA, and La Francophonie.",
+        coords: [46.8, -18.7], flag: "🇲🇬",
+        fact: "Produces roughly 80% of the world's natural vanilla and shelters wildlife found nowhere else on Earth."
+      },
+      {
+        id: "454", name: "Malawi", official: "Republic of Malawi", region: "Southern Africa",
+        capital: "Lilongwe", population: 21655000, area: 118484,
+        leader: "President Peter Mutharika", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1964, independenceDate: "July 6, 1964", independenceFrom: "United Kingdom",
+        exports: ["Tobacco", "Tea", "Raw Sugar", "Soybeans & Macadamia", "Uranium"],
+        sectors: "Agriculture (Over 80% of workforce), Fisheries, Eco-Tourism",
+        currency: "Malawian Kwacha (MWK)",
+        languages: ["Chichewa", "English", "Chitumbuka", "Chiyao"],
+        socialNote: "Celebrated as the 'Warm Heart of Africa' for its welcoming communities along Lake Malawi.",
+        orgs: ["AU", "SADC", "COMESA", "Commonwealth", "AfCFTA"],
+        orgNote: "Member of the African Union, SADC, COMESA, and the Commonwealth.",
+        coords: [34.3, -13.2], flag: "🇲🇼",
+        fact: "Lake Malawi occupies nearly one-third of the country and holds more fish species than any other lake."
+      },
+      {
+        id: "466", name: "Mali", official: "Republic of Mali", region: "West Africa",
+        capital: "Bamako", population: 24478000, area: 1240192,
+        leader: "President Assimi Goïta (Transitional)", govSystem: "Military Transitional Government",
+        independenceYear: 1960, independenceDate: "September 22, 1960", independenceFrom: "France",
+        exports: ["Gold", "Raw Cotton", "Livestock", "Sesame Seeds", "Shea Nuts"],
+        sectors: "Gold Mining (Over 80% of exports), Cotton & Pastoral Agriculture",
+        currency: "West African CFA Franc (XOF)",
+        languages: ["Bambara", "Fula", "Dogon", "Songhay", "Tamajaq", "French"],
+        socialNote: "Heir to the Mali and Songhai Empires, griot storytelling traditions, and desert blues music.",
+        orgs: ["AU (Suspended)", "AES", "WAEMU", "AfCFTA"],
+        orgNote: "Co-founder of the Alliance of Sahel States (AES) following its formal exit from ECOWAS.",
+        coords: [-3.9, 17.5], flag: "🇲🇱",
+        fact: "Home to the historic Timbuktu manuscripts and the Great Mosque of Djenné, the world's largest mud-brick building."
+      },
+      {
+        id: "478", name: "Mauritania", official: "Islamic Republic of Mauritania", region: "North Africa",
+        capital: "Nouakchott", population: 5169000, area: 1030700,
+        leader: "President Mohamed Ould Ghazouani", govSystem: "Islamic Presidential Republic",
+        independenceYear: 1960, independenceDate: "November 28, 1960", independenceFrom: "France",
+        exports: ["Iron Ore", "Gold", "Frozen Fish & Octopus", "Copper", "Natural Gas"],
+        sectors: "Iron Ore & Gold Mining, Atlantic Fisheries, Offshore Gas (GTA)",
+        currency: "Mauritanian Ouguiya (MRU)",
+        languages: ["Arabic", "Pulaar", "Soninke", "Wolof", "French"],
+        socialNote: "Cultural bridge between the Arab Maghreb and Sub-Saharan West Africa.",
+        orgs: ["AU", "UMA", "Arab League", "OIF", "AfCFTA"],
+        orgNote: "Member of the African Union, Arab Maghreb Union (UMA), and League of Arab States.",
+        coords: [-10.9, 21.0], flag: "🇲🇷",
+        fact: "Features the 40-km-wide Eye of the Sahara (Richat Structure) and the ancient caravan libraries of Chinguetti."
+      },
+      {
+        id: "480", name: "Mauritius", official: "Republic of Mauritius", region: "Southern Africa",
+        capital: "Port Louis", population: 1271000, area: 2040,
+        leader: "Prime Minister Navin Ramgoolam (President Dharam Gokhool)", govSystem: "Parliamentary Republic",
+        independenceYear: 1968, independenceDate: "March 12, 1968", independenceFrom: "United Kingdom",
+        exports: ["Textiles & Apparel", "Processed Tuna", "Refined Sugar", "Diamonds & Jewelry", "Medical Devices"],
+        sectors: "Financial Services, Luxury Tourism, ICT/BPO, Textiles, Ocean Economy",
+        currency: "Mauritian Rupee (MUR)",
+        languages: ["English", "French", "Mauritian Creole"],
+        socialNote: "Multicultural island nation harmonizing Indo-Mauritian, Creole, Sino-Mauritian, and Franco-Mauritian heritage.",
+        orgs: ["AU", "SADC", "COMESA", "Commonwealth", "OIF", "AfCFTA"],
+        orgNote: "Top-ranked African economy for ease of doing business; member of AU, SADC, and COMESA.",
+        coords: [57.5, -20.3], isIsland: true, flag: "🇲🇺",
+        fact: "Famed for its coral reefs, the Seven Colored Earths of Chamarel, and strong institutional governance."
+      },
+      {
+        id: "504", name: "Morocco", official: "Kingdom of Morocco", region: "North Africa",
+        capital: "Rabat", population: 38081000, area: 446550,
+        leader: "King Mohammed VI (PM Aziz Akhannouch)", govSystem: "Parliamentary Constitutional Monarchy",
+        independenceYear: 1956, independenceDate: "March 2, 1956", independenceFrom: "France & Spain",
+        exports: ["Phosphates & Fertilizers", "Automobiles", "Electrical Wiring", "Textiles", "Citrus & Tomatoes"],
+        sectors: "Phosphate Chemicals, Automotive & Aerospace Manufacturing, Tourism, Renewables",
+        currency: "Moroccan Dirham (MAD)",
+        languages: ["Arabic", "Tamazight", "French"],
+        socialNote: "Blends Amazigh, Arab, Andalusian, and Saharan traditions across historic imperial cities.",
+        orgs: ["AU", "UMA", "Arab League", "OIF", "AfCFTA"],
+        orgNote: "Controls over 70% of the world's phosphate rock reserves; active AU and Arab League member.",
+        coords: [-7.0, 31.7], flag: "🇲🇦",
+        fact: "Africa's largest automobile exporter and home to the Noor Ouarzazate concentrated solar power complex."
+      },
+      {
+        id: "508", name: "Mozambique", official: "Republic of Mozambique", region: "Southern Africa",
+        capital: "Maputo", population: 34631000, area: 801590,
+        leader: "President Daniel Chapo", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1975, independenceDate: "June 25, 1975", independenceFrom: "Portugal",
+        exports: ["Liquefied Natural Gas", "Coal", "Raw Aluminum", "Titanium Ores", "Prawns & Cashews"],
+        sectors: "LNG & Energy, Aluminum Smelting (Mozal), Port Corridors, Agriculture",
+        currency: "Mozambican Metical (MZN)",
+        languages: ["Portuguese", "Makhuwa", "Tsonga", "Sena", "Lomwe"],
+        socialNote: "Renowned for Chopi Timbila xylophone orchestras (UNESCO Heritage) and Swahili-Lusophone coastal culture.",
+        orgs: ["AU", "SADC", "Commonwealth", "CPLP", "AfCFTA"],
+        orgNote: "Member of AU, SADC, CPLP, and the Commonwealth (the only member never part of the British Empire).",
+        coords: [35.5, -18.6], flag: "🇲🇿",
+        fact: "Possesses massive Rovuma Basin natural gas reserves and 2,500 km of Indian Ocean coastline."
+      },
+      {
+        id: "516", name: "Namibia", official: "Republic of Namibia", region: "Southern Africa",
+        capital: "Windhoek", population: 3030000, area: 825615,
+        leader: "President Netumbo Nandi-Ndaitwah", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1990, independenceDate: "March 21, 1990", independenceFrom: "South Africa",
+        exports: ["Uranium", "Gem Diamonds", "Gold", "Refined Copper & Zinc", "Fish"],
+        sectors: "Uranium & Diamond Mining, Green Hydrogen Development, Fisheries, Eco-Tourism",
+        currency: "Namibian Dollar (NAD)",
+        languages: ["English", "Oshiwambo", "Afrikaans", "Otjiherero", "Damara/Nama"],
+        socialNote: "First nation in the world to enshrine environmental protection directly in its constitution.",
+        orgs: ["AU", "SADC", "SACU", "Commonwealth", "AfCFTA"],
+        orgNote: "Member of AU, SADC, SACU, and the Commonwealth; emerging global hub for green hydrogen.",
+        coords: [18.4, -22.9], flag: "🇳🇦",
+        fact: "Led by Namibia's first female president, Netumbo Nandi-Ndaitwah, and home to the 55-million-year-old Namib Desert."
+      },
+      {
+        id: "562", name: "Niger", official: "Republic of the Niger", region: "West Africa",
+        capital: "Niamey", population: 27032000, area: 1267000,
+        leader: "President Abdourahamane Tchiani (Transitional)", govSystem: "Military Transitional Government",
+        independenceYear: 1960, independenceDate: "August 3, 1960", independenceFrom: "France",
+        exports: ["Uranium", "Gold", "Crude Oil", "Onions & Cowpeas", "Livestock"],
+        sectors: "Uranium & Oil Extraction, Agro-Pastoralism, Artisanal Gold",
+        currency: "West African CFA Franc (XOF)",
+        languages: ["Hausa", "Zarma", "Tamajaq", "Fulfulde", "French"],
+        socialNote: "Home to Hausa, Zarma-Songhai, Tuareg, Fulani, and Kanuri communities across the Sahel and Sahara.",
+        orgs: ["AU (Suspended)", "AES", "WAEMU", "AfCFTA"],
+        orgNote: "Co-founder of the Alliance of Sahel States (AES) after exiting ECOWAS.",
+        coords: [8.0, 17.6], flag: "🇳🇪",
+        fact: "One of the world's top uranium suppliers and home to the historic Saharan crossroads city of Agadez."
+      },
+      {
+        id: "566", name: "Nigeria", official: "Federal Republic of Nigeria", region: "West Africa",
+        capital: "Abuja", population: 232679000, area: 923768,
+        leader: "President Bola Ahmed Tinubu", govSystem: "Federal Presidential Republic",
+        independenceYear: 1960, independenceDate: "October 1, 1960", independenceFrom: "United Kingdom",
+        exports: ["Crude Oil", "Liquefied Natural Gas", "Refined Petroleum", "Cocoa Beans", "Fertilizers & Sesame"],
+        sectors: "Oil & Gas Refining, Telecoms & Fintech, Agriculture, Entertainment",
+        currency: "Nigerian Naira (NGN)",
+        languages: ["English", "Hausa", "Yoruba", "Igbo", "Nigerian Pidgin"],
+        socialNote: "Africa's most populous nation with over 250 ethnic groups; global cultural force in Afrobeats and Nollywood.",
+        orgs: ["AU", "ECOWAS", "OPEC", "Commonwealth", "AfCFTA"],
+        orgNote: "Largest economy and population in ECOWAS, active OPEC member, and hosts the ECOWAS Commission in Abuja.",
+        coords: [8.6, 9.0], flag: "🇳🇬",
+        fact: "Home to the Dangote Refinery (Africa's largest oil refinery) and Lagos, Africa's premier tech startup ecosystem."
+      },
+      {
+        id: "646", name: "Rwanda", official: "Republic of Rwanda", region: "East Africa",
+        capital: "Kigali", population: 14256000, area: 26338,
+        leader: "President Paul Kagame", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1962, independenceDate: "July 1, 1962", independenceFrom: "Belgium",
+        exports: ["Coffee", "Tea", "Tin, Tantalum & Tungsten (3Ts)", "Gold", "Pyrethrum"],
+        sectors: "ICT & Innovation, MICE & Eco-Tourism, Specialty Coffee & Tea, Mining",
+        currency: "Rwandan Franc (RWF)",
+        languages: ["Kinyarwanda", "French", "English", "Swahili"],
+        socialNote: "Leads the world in female parliamentary representation (over 60%) and urban environmental cleanliness.",
+        orgs: ["AU", "EAC", "COMESA", "Commonwealth", "OIF", "AfCFTA"],
+        orgNote: "Active member of the East African Community (EAC), COMESA, Commonwealth, and OIF.",
+        coords: [29.8, -1.9], flag: "🇷🇼",
+        fact: "Known as the 'Land of a Thousand Hills' and celebrated for mountain gorilla conservation in Volcanoes National Park."
+      },
+      {
+        id: "678", name: "São Tomé and Príncipe", official: "Democratic Republic of São Tomé and Príncipe", region: "Central Africa",
+        capital: "São Tomé", population: 235000, area: 964,
+        leader: "President Carlos Vila Nova (PM Américo Ramos)", govSystem: "Semi-Presidential Republic",
+        independenceYear: 1975, independenceDate: "July 12, 1975", independenceFrom: "Portugal",
+        exports: ["Fine Cocoa Beans", "Palm Oil", "Coffee", "Coconut & Copra", "Pepper"],
+        sectors: "Artisanal Cocoa Agriculture, Eco-Tourism, Fisheries",
+        currency: "São Tomé and Príncipe Dobra (STN)",
+        languages: ["Portuguese", "Forro", "Principense"],
+        socialNote: "Peaceful Gulf of Guinea island society celebrated for Tchiloli theater and organic chocolate craft.",
+        orgs: ["AU", "ECCAS", "CPLP", "AfCFTA"],
+        orgNote: "Member of the African Union, ECCAS, and CPLP.",
+        coords: [6.6, 0.2], isIsland: true, flag: "🇸🇹",
+        fact: "Straddles the Equator in the Gulf of Guinea and features the dramatic volcanic needle Pico Cão Grande."
+      },
+      {
+        id: "686", name: "Senegal", official: "Republic of Senegal", region: "West Africa",
+        capital: "Dakar", population: 18501000, area: 196722,
+        leader: "President Bassirou Diomaye Faye", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1960, independenceDate: "April 4, 1960", independenceFrom: "France",
+        exports: ["Gold", "Crude Oil & Gas", "Phosphoric Acid", "Frozen Fish", "Groundnuts"],
+        sectors: "Hydrocarbons (Sangomar & GTA), Mining, Fisheries, Services & Transit",
+        currency: "West African CFA Franc (XOF)",
+        languages: ["French", "Wolof", "Pulaar", "Serer", "Jola"],
+        socialNote: "Renowned for its ethos of 'Teranga' (hospitality), mbalax music, and uninterrupted democratic stability.",
+        orgs: ["AU", "ECOWAS", "WAEMU", "OIF", "AfCFTA"],
+        orgNote: "Key pillar of ECOWAS and WAEMU, hosting the Central Bank of West African States (BCEAO) in Dakar.",
+        coords: [-14.4, 14.4], flag: "🇸🇳",
+        fact: "Contains the westernmost point of mainland Africa (Cap-Vert) and the historic Gorée Island."
+      },
+      {
+        id: "690", name: "Seychelles", official: "Republic of Seychelles", region: "East Africa",
+        capital: "Victoria", population: 130000, area: 459,
+        leader: "President Patrick Herminie", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1976, independenceDate: "June 29, 1976", independenceFrom: "United Kingdom",
+        exports: ["Canned & Frozen Tuna", "Fish Oil", "Cinnamon Bark", "Copra", "Re-exported Fuel"],
+        sectors: "High-End Tourism, Tuna Fishing & Processing, Offshore Financial Services",
+        currency: "Seychellois Rupee (SCR)",
+        languages: ["Seychellois Creole (Seselwa)", "English", "French"],
+        socialNote: "Achieves Africa's highest Human Development Index (HDI) and GDP per capita.",
+        orgs: ["AU", "SADC", "COMESA", "Commonwealth", "OIF", "AfCFTA"],
+        orgNote: "Global pioneer in Blue Economy ocean conservation bonds; member of AU, SADC, and COMESA.",
+        coords: [55.4, -4.6], isIsland: true, flag: "🇸🇨",
+        fact: "An archipelago of 115 granite and coral islands protecting giant Aldabra tortoises and the Vallée de Mai."
+      },
+      {
+        id: "694", name: "Sierra Leone", official: "Republic of Sierra Leone", region: "West Africa",
+        capital: "Freetown", population: 8642000, area: 71740,
+        leader: "President Julius Maada Bio", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1961, independenceDate: "April 27, 1961", independenceFrom: "United Kingdom",
+        exports: ["Iron Ore", "Titanium (Rutile)", "Diamonds", "Cocoa Beans", "Timber"],
+        sectors: "Mineral Mining (Iron Ore, Rutile, Bauxite), Agriculture, Fisheries",
+        currency: "Sierra Leonean Leone (SLE)",
+        languages: ["English", "Krio", "Mende", "Temne", "Limba"],
+        socialNote: "Krio bridges 16 ethnic communities; home to Fourah Bay College (founded 1827, West Africa's oldest).",
+        orgs: ["AU", "ECOWAS", "Commonwealth", "AfCFTA"],
+        orgNote: "Active ECOWAS, African Union, and Commonwealth member state.",
+        coords: [-11.7, 8.4], flag: "🇸🇱",
+        fact: "Possesses one of the world's largest natural harbors at Freetown and rich rutile (titanium) reserves."
+      },
+      {
+        id: "706", name: "Somalia", official: "Federal Republic of Somalia", region: "East Africa",
+        capital: "Mogadishu", population: 19009000, area: 637657,
+        leader: "President Hassan Sheikh Mohamud", govSystem: "Federal Parliamentary Republic",
+        independenceYear: 1960, independenceDate: "July 1, 1960", independenceFrom: "Italy & United Kingdom",
+        exports: ["Live Livestock (Camels, Goats, Sheep)", "Gold", "Frankincense & Myrrh", "Bananas", "Fish"],
+        sectors: "Pastoral Livestock, Telecoms & Mobile Money, Maritime Trade, Fisheries",
+        currency: "Somali Shilling (SOS)",
+        languages: ["Somali", "Arabic"],
+        socialNote: "Renowned poetic tradition ('Nation of Poets') and extensive global diaspora networks.",
+        orgs: ["AU", "EAC", "COMESA", "IGAD", "Arab League", "AfCFTA"],
+        orgNote: "Became the 8th member of the East African Community (EAC) in 2024; also in AU, IGAD, and Arab League.",
+        coords: [46.1, 5.1], flag: "🇸🇴",
+        fact: "Has the longest coastline on mainland Africa (3,333 km) and supplies the majority of the world's frankincense."
+      },
+      {
+        id: "710", name: "South Africa", official: "Republic of South Africa", region: "Southern Africa",
+        capital: "Pretoria (Exec) / Cape Town (Leg) / Bloemfontein (Jud)", population: 64007000, area: 1221037,
+        leader: "President Cyril Ramaphosa", govSystem: "Parliamentary Republic",
+        independenceYear: 1910, independenceDate: "May 31, 1910 (Democracy: April 27, 1994)", independenceFrom: "United Kingdom",
+        exports: ["Platinum Group Metals", "Gold", "Iron Ore", "Coal", "Automobiles & Citrus"],
+        sectors: "Mining & Metallurgy, Advanced Manufacturing, Finance, Agriculture, Tourism",
+        currency: "South African Rand (ZAR)",
+        languages: ["isiZulu", "isiXhosa", "Afrikaans", "English", "Sepedi", "Setswana", "South African Sign Language"],
+        socialNote: "The 'Rainbow Nation' recognizing 12 official languages, including South African Sign Language.",
+        orgs: ["AU", "SADC", "SACU", "Commonwealth", "AfCFTA"],
+        orgNote: "Africa's most industrialized economy, only African G20 member state, and BRICS member.",
+        coords: [22.9, -30.5], flag: "🇿🇦",
+        fact: "The world's top producer of platinum and chromium, and home to the Cradle of Humankind."
+      },
+      {
+        id: "728", name: "South Sudan", official: "Republic of South Sudan", region: "East Africa",
+        capital: "Juba", population: 11943000, area: 619745,
+        leader: "President Salva Kiir Mayardit", govSystem: "Federal Presidential Republic",
+        independenceYear: 2011, independenceDate: "July 9, 2011", independenceFrom: "Sudan",
+        exports: ["Crude Oil", "Gold", "Gum Arabic", "Teak Timber", "Livestock"],
+        sectors: "Petroleum Extraction, Cattle Pastoralism, Agriculture",
+        currency: "South Sudanese Pound (SSP)",
+        languages: ["English", "Arabic", "Dinka", "Nuer", "Bari"],
+        socialNote: "The world's youngest sovereign state, home to over 60 indigenous ethnic groups along the White Nile.",
+        orgs: ["AU", "EAC", "IGAD", "AfCFTA"],
+        orgNote: "Member of the African Union, East African Community (EAC), and IGAD.",
+        coords: [31.3, 6.8], flag: "🇸🇸",
+        fact: "Home to the Sudd wetland and the Great Nile Migration of over 5 million white-eared kob and tiang antelopes."
+      },
+      {
+        id: "729", name: "Sudan", official: "Republic of the Sudan", region: "North Africa",
+        capital: "Khartoum (Admin: Port Sudan)", population: 50448000, area: 1886068,
+        leader: "Chairman Abdel Fattah al-Burhan", govSystem: "Transitional Sovereignty Council",
+        independenceYear: 1956, independenceDate: "January 1, 1956", independenceFrom: "United Kingdom & Egypt",
+        exports: ["Gold", "Crude Oil", "Sesame Seeds", "Livestock", "Gum Arabic"],
+        sectors: "Gold Mining, Irrigated Agriculture (Gezira), Gum Arabic, Livestock",
+        currency: "Sudanese Pound (SDG)",
+        languages: ["Arabic", "English", "Nubian", "Beja"],
+        socialNote: "Ancient Nubian and Nile Valley heritage at the confluence of the Blue and White Nile.",
+        orgs: ["AU (Suspended)", "COMESA", "IGAD", "Arab League", "AfCFTA"],
+        orgNote: "Member of COMESA, IGAD, and the League of Arab States (AU membership currently suspended).",
+        coords: [30.2, 12.8], flag: "🇸🇩",
+        fact: "Contains over 200 ancient Nubian pyramids at Meroë—more than exist in Egypt—and produces 70% of global gum arabic."
+      },
+      {
+        id: "834", name: "Tanzania", official: "United Republic of Tanzania", region: "East Africa",
+        capital: "Dodoma", population: 68560000, area: 945087,
+        leader: "President Samia Suluhu Hassan", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1961, independenceDate: "December 9, 1961 (Union: April 26, 1964)", independenceFrom: "United Kingdom",
+        exports: ["Gold", "Cashew Nuts", "Coffee", "Tobacco", "Cloves & Tanzanite"],
+        sectors: "Gold & Gemstone Mining, Safari Tourism, Agriculture, Port Logistics",
+        currency: "Tanzanian Shilling (TZS)",
+        languages: ["Swahili", "English"],
+        socialNote: "Over 120 ethnic groups harmoniously united by Kiswahili and the legacy of Mwalimu Julius Nyerere.",
+        orgs: ["AU", "EAC", "SADC", "Commonwealth", "AfCFTA"],
+        orgNote: "Hosts the East African Community (EAC) headquarters in Arusha and is an active SADC member.",
+        coords: [34.8, -6.3], flag: "🇹🇿",
+        fact: "The sole global source of rare blue-violet Tanzanite gemstones and home to Mount Kilimanjaro and the Serengeti."
+      },
+      {
+        id: "768", name: "Togo", official: "Togolese Republic", region: "West Africa",
+        capital: "Lomé", population: 9515000, area: 56785,
+        leader: "President Jean-Lucien Savi de Tové (PC Faure Gnassingbé)", govSystem: "Parliamentary Republic",
+        independenceYear: 1960, independenceDate: "April 27, 1960", independenceFrom: "France",
+        exports: ["Calcium Phosphates", "Refined Petroleum", "Raw Cotton", "Cocoa & Coffee", "Clinker Cement"],
+        sectors: "Deepwater Port Transit (Lomé), Phosphate Mining, Agriculture",
+        currency: "West African CFA Franc (XOF)",
+        languages: ["French", "Ewe", "Kabiyé", "Mina"],
+        socialNote: "Transitioned to a parliamentary system under its 2024–2025 constitution; renowned for Lomé's deepwater port.",
+        orgs: ["AU", "ECOWAS", "WAEMU", "Commonwealth", "OIF", "AfCFTA"],
+        orgNote: "Active ECOWAS and WAEMU member state, and joined the Commonwealth in 2022.",
+        coords: [0.8, 8.6], flag: "🇹🇬",
+        fact: "Operates West Africa's only natural deepwater container port at Lomé and protects the Takienta mud-tower architecture."
+      },
+      {
+        id: "788", name: "Tunisia", official: "Republic of Tunisia", region: "North Africa",
+        capital: "Tunis", population: 12277000, area: 163610,
+        leader: "President Kaïs Saïed", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1956, independenceDate: "March 20, 1956", independenceFrom: "France",
+        exports: ["Insulated Electrical Wire", "Olive Oil", "Textiles & Apparel", "Crude Oil", "Phosphates"],
+        sectors: "Manufacturing & Auto Parts, Olive Oil Agro-Industry, Tourism, ICT",
+        currency: "Tunisian Dinar (TND)",
+        languages: ["Arabic", "French", "Tamazight"],
+        socialNote: "Northernmost country in Africa with rich Phoenician, Carthaginian, Roman, and Arab-Amazigh roots.",
+        orgs: ["AU", "COMESA", "UMA", "Arab League", "OIF", "AfCFTA"],
+        orgNote: "Member of the African Union, COMESA, Arab Maghreb Union (UMA), and League of Arab States.",
+        coords: [9.5, 33.8], flag: "🇹🇳",
+        fact: "One of the world's top exporters of olive oil and site of the ancient city of Carthage."
+      },
+      {
+        id: "800", name: "Uganda", official: "Republic of Uganda", region: "East Africa",
+        capital: "Kampala", population: 50015000, area: 241550,
+        leader: "President Yoweri Museveni", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1962, independenceDate: "October 9, 1962", independenceFrom: "United Kingdom",
+        exports: ["Coffee", "Gold", "Fish Fillets", "Cocoa Beans", "Tea & Flowers"],
+        sectors: "Agriculture (Africa's #1 Robusta Coffee exporter), Oil Development, Tourism",
+        currency: "Ugandan Shilling (UGX)",
+        languages: ["English", "Swahili", "Luganda", "Runyankole"],
+        socialNote: "One of the world's youngest populations and Africa's largest host of refugees with progressive integration policies.",
+        orgs: ["AU", "EAC", "COMESA", "IGAD", "Commonwealth", "AfCFTA"],
+        orgNote: "Founding member of the East African Community (EAC) and active member of COMESA and IGAD.",
+        coords: [32.2, 1.3], flag: "🇺🇬",
+        fact: "Known as the 'Pearl of Africa,' sheltering over half of the world's remaining mountain gorillas."
+      },
+      {
+        id: "894", name: "Zambia", official: "Republic of Zambia", region: "Southern Africa",
+        capital: "Lusaka", population: 21314000, area: 752612,
+        leader: "President Hakainde Hichilema", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1964, independenceDate: "October 24, 1964", independenceFrom: "United Kingdom",
+        exports: ["Refined Copper", "Cobalt", "Emeralds", "Maize & Sugar", "Tobacco"],
+        sectors: "Copper & Emerald Mining, Hydropower, Agriculture, Safari Tourism",
+        currency: "Zambian Kwacha (ZMW)",
+        languages: ["English", "Bemba", "Nyanja", "Tonga", "Lozi"],
+        socialNote: "Over 70 ethnic groups united under the national motto 'One Zambia, One Nation.'",
+        orgs: ["AU", "SADC", "COMESA", "Commonwealth", "AfCFTA"],
+        orgNote: "Hosts the headquarters of the Common Market for Eastern and Southern Africa (COMESA) in Lusaka.",
+        coords: [27.8, -13.1], flag: "🇿🇲",
+        fact: "Africa's second-largest copper producer and a top global source of high-grade emeralds."
+      },
+      {
+        id: "716", name: "Zimbabwe", official: "Republic of Zimbabwe", region: "Southern Africa",
+        capital: "Harare", population: 16634000, area: 390757,
+        leader: "President Emmerson Mnangagwa", govSystem: "Unitary Presidential Republic",
+        independenceYear: 1980, independenceDate: "April 18, 1980", independenceFrom: "United Kingdom",
+        exports: ["Gold", "Platinum Group Metals", "Lithium Concentrates", "Tobacco", "Ferroalloys"],
+        sectors: "Mining (Lithium, Platinum, Gold), Commercial Agriculture, Tourism",
+        currency: "Zimbabwe Gold (ZiG)",
+        languages: ["Shona", "Ndebele", "English", "Chewa", "Tonga"],
+        socialNote: "Boasts one of Africa's highest literacy rates and famed Shona stone sculpture traditions.",
+        orgs: ["AU", "SADC", "COMESA", "AfCFTA"],
+        orgNote: "Member of the African Union, SADC, and COMESA.",
+        coords: [29.1, -19.0], flag: "🇿🇼",
+        fact: "Holds Africa's largest lithium reserves and is named after the medieval stone city of Great Zimbabwe."
+      }
+    ];
+
+    // Regional color palette (warm Afrocentric earthy tones)
+    const REGION_COLORS = {
+      "North Africa": "#D99B26",     // Saharan Gold
+      "West Africa": "#C85A32",      // Terracotta Clay
+      "Central Africa": "#2A7B5C",   // Congo Emerald
+      "East Africa": "#E07A5F",      // Rift Coral
+      "Southern Africa": "#6A994E"   // Savanna Olive
+    };
+
+    // Application State
+    const state = {
+      selectedCountry: AFRICAN_COUNTRIES.find(c => c.name === "Nigeria"),
+      activeRegion: "All",
+      activeOrg: "All",
+      activeDossierTab: "political",
+      searchQuery: "",
+      compareList: ["Nigeria", "Ghana"],
+      quizScore: 0,
+      quizTotal: 0,
+      currentQuestion: null,
+      quizAnswered: false
+    };
+
+    // Map Country Lookup by ISO 3166-1 numeric string (padded to 3 digits)
+    const countryById = new Map(AFRICAN_COUNTRIES.map(c => [c.id.padStart(3, "0"), c]));
+
+    // =========================================================
+    // 1. D3 + TOPOJSON CARTOGRAPHIC ENGINE
+    // =========================================================
+    let svg, mapGroup, pathGenerator, zoomBehavior;
+    let countryPaths, islandMarkers;
+
+    function formatNumber(num) {
+      return new Intl.NumberFormat("en-US").format(num);
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toast-box");
+      document.getElementById("toast-message").textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 2800);
+    }
+
+    async function initMap() {
+      const container = document.getElementById("map-container");
+      const loadingEl = document.getElementById("map-loading");
+      const width = container.clientWidth || 720;
+      const height = container.clientHeight || 600;
+
+      try {
+        const worldData = await d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json");
+        const allCountries = topojson.feature(worldData, worldData.objects.countries).features;
+
+        // Filter to African geometries present in our 54-nation dataset
+        const africaFeatures = allCountries.filter(f => {
+          const padded = String(f.id || "").padStart(3, "0");
+          return countryById.has(padded);
+        });
+
+        if (loadingEl) loadingEl.remove();
+
+        svg = d3.select("#map-container")
+          .append("svg")
+          .attr("viewBox", `0 0 ${width} ${height}`)
+          .attr("class", "w-full h-full select-none");
+
+        // Fit projection tightly to Africa
+        const projection = d3.geoMercator()
+          .center([18, 2])
+          .scale(Math.min(width, height) * 0.72)
+          .translate([width / 2, height / 2]);
+
+        pathGenerator = d3.geoPath().projection(projection);
+        mapGroup = svg.append("g");
+
+        // Zoom & Pan Behavior
+        zoomBehavior = d3.zoom()
+          .scaleExtent([1, 7])
+          .on("zoom", (event) => {
+            mapGroup.attr("transform", event.transform);
+          });
+
+        svg.call(zoomBehavior);
+
+        const tooltip = document.getElementById("map-tooltip");
+
+        // Render Mainland & Major Island Polygons
+        countryPaths = mapGroup.selectAll("path.country-shape")
+          .data(africaFeatures)
+          .enter()
+          .append("path")
+          .attr("class", "country-shape cursor-pointer transition-opacity duration-200")
+          .attr("d", pathGenerator)
+          .attr("stroke", "#1A1715")
+          .attr("stroke-width", 0.75)
+          .on("mouseenter", function (event, d) {
+            const c = countryById.get(String(d.id).padStart(3, "0"));
+            if (!c) return;
+            d3.select(this).attr("stroke-width", 1.8).attr("stroke", "#F2CC8F");
+            document.getElementById("tooltip-flag").textContent = c.flag;
+            document.getElementById("tooltip-name").textContent = c.name;
+            document.getElementById("tooltip-region").textContent = `${c.region} • Indep. ${c.independenceYear === 1896 ? "Ancient" : c.independenceYear}`;
+            tooltip.classList.remove("hidden");
+          })
+          .on("mousemove", function (event) {
+            tooltip.style.left = `${event.clientX + 14}px`;
+            tooltip.style.top = `${event.clientY - 14}px`;
+          })
+          .on("mouseleave", function () {
+            tooltip.classList.add("hidden");
+            updateMapStyles();
+          })
+          .on("click", function (event, d) {
+            const c = countryById.get(String(d.id).padStart(3, "0"));
+            if (c) selectCountry(c.name);
+          });
+
+        // Render Interactive Markers for Island Micro-Nations
+        const islandNations = AFRICAN_COUNTRIES.filter(c => c.isIsland);
+        islandMarkers = mapGroup.selectAll("g.island-marker")
+          .data(islandNations)
+          .enter()
+          .append("g")
+          .attr("class", "island-marker cursor-pointer")
+          .attr("transform", d => {
+            const [x, y] = projection(d.coords);
+            return `translate(${x}, ${y})`;
+          })
+          .on("mouseenter", function (event, c) {
+            document.getElementById("tooltip-flag").textContent = c.flag;
+            document.getElementById("tooltip-name").textContent = c.name;
+            document.getElementById("tooltip-region").textContent = `${c.region} (Island Nation)`;
+            tooltip.classList.remove("hidden");
+          })
+          .on("mousemove", function (event) {
+            tooltip.style.left = `${event.clientX + 14}px`;
+            tooltip.style.top = `${event.clientY - 14}px`;
+          })
+          .on("mouseleave", function () {
+            tooltip.classList.add("hidden");
+          })
+          .on("click", function (event, c) {
+            selectCountry(c.name);
+          });
+
+        islandMarkers.append("circle")
+          .attr("r", 7)
+          .attr("fill", d => REGION_COLORS[d.region] || "#C85A32")
+          .attr("stroke", "#FAF7F2")
+          .attr("stroke-width", 1.8);
+
+        islandMarkers.append("text")
+          .attr("y", -10)
+          .attr("text-anchor", "middle")
+          .attr("class", "text-[9px] font-bold fill-charcoal-900 dark:fill-sand-100 pointer-events-none")
+          .text(d => d.name);
+
+        // Bind Zoom Controls
+        document.getElementById("zoom-in").addEventListener("click", () => {
+          svg.transition().duration(300).call(zoomBehavior.scaleBy, 1.45);
+        });
+        document.getElementById("zoom-out").addEventListener("click", () => {
+          svg.transition().duration(300).call(zoomBehavior.scaleBy, 0.7);
+        });
+        document.getElementById("zoom-reset").addEventListener("click", () => {
+          svg.transition().duration(400).call(zoomBehavior.transform, d3.zoomIdentity);
+        });
+
+        updateMapStyles();
+      } catch (err) {
+        if (loadingEl) {
+          loadingEl.innerHTML = `<p class="text-sm text-terracotta-500 font-semibold">Unable to load vector map boundaries. Use the Nations Directory on the right to explore all 54 countries.</p>`;
+        }
+      }
+    }
+
+    function updateMapStyles() {
+      const filteredSet = new Set(getFilteredCountries().map(c => c.id.padStart(3, "0")));
+      const selectedId = state.selectedCountry ? state.selectedCountry.id.padStart(3, "0") : null;
+
+      if (countryPaths) {
+        countryPaths
+          .attr("fill", d => {
+            const id = String(d.id).padStart(3, "0");
+            const c = countryById.get(id);
+            if (!c) return "#3D3630";
+            return REGION_COLORS[c.region] || "#C85A32";
+          })
+          .attr("opacity", d => {
+            const id = String(d.id).padStart(3, "0");
+            return filteredSet.has(id) ? 1 : 0.2;
+          })
+          .attr("stroke", d => {
+            const id = String(d.id).padStart(3, "0");
+            return id === selectedId ? "#FFFFFF" : "#1A1715";
+          })
+          .attr("stroke-width", d => {
+            const id = String(d.id).padStart(3, "0");
+            return id === selectedId ? 2.2 : 0.75;
+          });
+      }
+
+      if (islandMarkers) {
+        islandMarkers.attr("opacity", d => (filteredSet.has(d.id.padStart(3, "0")) ? 1 : 0.25));
+        islandMarkers.select("circle")
+          .attr("r", d => (d.id.padStart(3, "0") === selectedId ? 9.5 : 7))
+          .attr("stroke-width", d => (d.id.padStart(3, "0") === selectedId ? 2.8 : 1.8));
+      }
+    }
+
+    // =========================================================
+    // 2. COUNTRY INSPECTOR & DIRECTORY FILTERING
+    // =========================================================
+    function matchesOrgFilter(country, orgFilter) {
+      if (orgFilter === "All") return true;
+      if (orgFilter === "AU") {
+        return country.orgs.some(o => o === "AU" || o.startsWith("AU ("));
+      }
+      return country.orgs.includes(orgFilter);
+    }
+
+    function getFilteredCountries() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return AFRICAN_COUNTRIES.filter(c => {
+        const matchesRegion = state.activeRegion === "All" || c.region === state.activeRegion;
+        const matchesOrg = matchesOrgFilter(c, state.activeOrg);
+        const matchesSearch = !q ||
+          c.name.toLowerCase().includes(q) ||
+          c.capital.toLowerCase().includes(q) ||
+          c.region.toLowerCase().includes(q) ||
+          c.leader.toLowerCase().includes(q) ||
+          String(c.independenceYear).includes(q) ||
+          c.exports.some(e => e.toLowerCase().includes(q)) ||
+          c.orgs.some(o => o.toLowerCase().includes(q)) ||
+          c.languages.some(l => l.toLowerCase().includes(q));
+        return matchesRegion && matchesOrg && matchesSearch;
+      });
+    }
+
+    function switchDossierTab(tabName) {
+      state.activeDossierTab = tabName;
+      document.querySelectorAll(".dossier-tab").forEach(btn => {
+        const active = btn.dataset.dossierTab === tabName;
+        btn.classList.toggle("border-terracotta-500", active);
+        btn.classList.toggle("text-terracotta-600", active);
+        btn.classList.toggle("dark:text-gold-400", active);
+        btn.classList.toggle("dark:border-gold-400", active);
+        btn.classList.toggle("border-transparent", !active);
+        btn.classList.toggle("text-charcoal-700", !active);
+        btn.classList.toggle("dark:text-sand-300", !active);
+      });
+
+      document.querySelectorAll(".dossier-panel").forEach(panel => {
+        panel.classList.toggle("hidden", panel.id !== `dossier-panel-${tabName}`);
+      });
+    }
+
+    function selectCountry(countryName) {
+      const found = AFRICAN_COUNTRIES.find(c => c.name === countryName);
+      if (!found) return;
+      state.selectedCountry = found;
+
+      // Header Banner
+      document.getElementById("card-flag").textContent = found.flag;
+      document.getElementById("card-bg-flag").textContent = found.flag;
+      document.getElementById("card-region-badge").textContent = found.region;
+      document.getElementById("card-indep-badge").textContent = found.independenceYear === 1896 ? "Never Colonized" : `Indep. ${found.independenceYear}`;
+      document.getElementById("card-name").textContent = found.name;
+      document.getElementById("card-official").textContent = found.official;
+
+      // Political Panel
+      document.getElementById("card-leader").textContent = found.leader;
+      document.getElementById("card-gov-system").textContent = found.govSystem;
+      document.getElementById("card-independence-year").textContent = found.independenceDate;
+      document.getElementById("card-independence-from").textContent =
+        found.independenceYear === 1896 ? found.independenceFrom : `From ${found.independenceFrom}`;
+      document.getElementById("card-capital").textContent = found.capital;
+      document.getElementById("card-area").textContent = `${formatNumber(found.area)} km²`;
+
+      // Economic Panel
+      document.getElementById("card-currency").textContent = found.currency;
+      document.getElementById("card-sectors").textContent = found.sectors;
+      document.getElementById("card-exports").innerHTML = found.exports.map(exp => `
+        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gold-500/15 text-charcoal-900 dark:text-gold-400 border border-gold-500/30">
+          ${exp}
+        </span>
+      `).join("");
+
+      // Social Panel
+      document.getElementById("card-population").textContent = formatNumber(found.population);
+      document.getElementById("card-social-note").textContent = found.socialNote;
+      document.getElementById("card-languages").innerHTML = found.languages.map(lang => `
+        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sand-100 dark:bg-charcoal-800 text-charcoal-800 dark:text-sand-200 border border-sand-200 dark:border-charcoal-700">
+          ${lang}
+        </span>
+      `).join("");
+
+      // Organizations Panel
+      document.getElementById("card-orgs").innerHTML = found.orgs.map(org => {
+        const isSuspended = org.includes("Suspended");
+        const isOpec = org === "OPEC";
+        const isEcowas = org === "ECOWAS";
+        const badgeStyle = isSuspended
+          ? "bg-terracotta-500/15 text-terracotta-600 dark:text-terracotta-400 border-terracotta-500/40"
+          : isOpec
+          ? "bg-gold-500/20 text-gold-600 dark:text-gold-400 border-gold-500/40"
+          : isEcowas
+          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/40"
+          : "bg-sand-100 dark:bg-charcoal-800 text-charcoal-800 dark:text-sand-100 border-sand-300 dark:border-charcoal-700";
+
+        return `
+          <span title="${ORG_LABELS[org] || org}" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${badgeStyle}">
+            ${org}
+          </span>
+        `;
+      }).join("");
+      document.getElementById("card-org-note").textContent = found.orgNote;
+
+      // Key Insight
+      document.getElementById("card-fact").textContent = found.fact;
+
+      // Update Compare button state
+      const isInCompare = state.compareList.includes(found.name);
+      document.getElementById("btn-compare-text").textContent = isInCompare ? "In Compare" : "Compare";
+
+      updateMapStyles();
+      renderDirectory();
+    }
+
+    function renderDirectory() {
+      const list = getFilteredCountries();
+      const dirEl = document.getElementById("country-directory");
+      document.getElementById("directory-count").textContent = list.length;
+
+      const filterParts = [];
+      if (state.activeRegion !== "All") filterParts.push(state.activeRegion);
+      if (state.activeOrg !== "All") filterParts.push(state.activeOrg);
+      if (state.searchQuery) filterParts.push(`"${state.searchQuery}"`);
+
+      document.getElementById("active-filter-label").textContent =
+        filterParts.length === 0
+          ? "Showing all 54 countries"
+          : `Showing ${list.length} of 54 (${filterParts.join(" • ")})`;
+
+      if (list.length === 0) {
+        dirEl.innerHTML = `<p class="col-span-2 text-xs text-center py-4 text-charcoal-700 dark:text-sand-300">No nations match your current filters.</p>`;
+        return;
+      }
+
+      dirEl.innerHTML = list.map(c => {
+        const active = state.selectedCountry && state.selectedCountry.name === c.name;
+        return `
+          <button
+            onclick="selectCountry('${c.name.replace(/'/g, "\\'")}')"
+            class="flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-semibold transition-all border ${
+              active
+                ? "bg-terracotta-500 text-white border-terracotta-500 shadow-sm"
+                : "bg-sand-50 dark:bg-charcoal-850 text-charcoal-900 dark:text-sand-100 border-sand-200/70 dark:border-charcoal-800 hover:border-gold-500"
+            }"
+          >
+            <span class="flex items-center gap-2 truncate">
+              <span class="text-base">${c.flag}</span>
+              <span class="truncate">${c.name}</span>
+            </span>
+            <span class="text-[10px] opacity-75 shrink-0 ml-1">${c.independenceYear === 1896 ? "Ancient" : c.independenceYear}</span>
+          </button>
+        `;
+      }).join("");
+    }
+// ... existing code ... -->
+    function renderComparison() {
+      const a = AFRICAN_COUNTRIES.find(c => c.name === state.compareList[0]) || AFRICAN_COUNTRIES[0];
+      const b = AFRICAN_COUNTRIES.find(c => c.name === state.compareList[1]) || AFRICAN_COUNTRIES[1];
+
+      const maxPop = Math.max(a.population, b.population);
+      const maxArea = Math.max(a.area, b.area);
+      const densityA = Math.round(a.population / a.area);
+      const densityB = Math.round(b.population / b.area);
+
+      const container = document.getElementById("comparison-results");
+      container.innerHTML = `
+        <!-- Header Cards with Political Leadership & Independence -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-2xl bg-terracotta-500/10 border border-terracotta-500/30 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-3xl">${a.flag}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-terracotta-500/20 text-terracotta-600 dark:text-terracotta-400">
+                ${a.independenceYear === 1896 ? "Never Colonized" : `Indep. ${a.independenceYear}`}
+              </span>
+            </div>
+            <h3 class="font-display text-xl font-bold">${a.name}</h3>
+            <p class="text-xs font-semibold text-charcoal-900 dark:text-sand-100">${a.leader}</p>
+            <p class="text-xs text-charcoal-700 dark:text-sand-300">${a.govSystem} • Capital: <strong>${a.capital}</strong></p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-3xl">${b.flag}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-400">
+                ${b.independenceYear === 1896 ? "Never Colonized" : `Indep. ${b.independenceYear}`}
+              </span>
+            </div>
+            <h3 class="font-display text-xl font-bold">${b.name}</h3>
+            <p class="text-xs font-semibold text-charcoal-900 dark:text-sand-100">${b.leader}</p>
+            <p class="text-xs text-charcoal-700 dark:text-sand-300">${b.govSystem} • Capital: <strong>${b.capital}</strong></p>
+          </div>
+        </div>
+
+        <!-- Population Bar Comparison -->
+        <div class="p-4 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200 dark:border-charcoal-800 space-y-2.5">
+          <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-charcoal-700 dark:text-sand-300">
+            <span>${formatNumber(a.population)}</span>
+            <span>Population (${densityA} vs ${densityB} /km²)</span>
+            <span>${formatNumber(b.population)}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 h-3">
+            <div class="bg-sand-200 dark:bg-charcoal-700 rounded-full overflow-hidden flex justify-end">
+              <div class="bg-terracotta-500 h-full rounded-full" style="width: ${(a.population / maxPop) * 100}%"></div>
+            </div>
+            <div class="bg-sand-200 dark:bg-charcoal-700 rounded-full overflow-hidden">
+              <div class="bg-emerald-500 h-full rounded-full" style="width: ${(b.population / maxPop) * 100}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Land Area Bar Comparison -->
+        <div class="p-4 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200 dark:border-charcoal-800 space-y-2.5">
+          <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-charcoal-700 dark:text-sand-300">
+            <span>${formatNumber(a.area)} km²</span>
+            <span>Total Land Area</span>
+            <span>${formatNumber(b.area)} km²</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 h-3">
+            <div class="bg-sand-200 dark:bg-charcoal-700 rounded-full overflow-hidden flex justify-end">
+              <div class="bg-gold-500 h-full rounded-full" style="width: ${(a.area / maxArea) * 100}%"></div>
+            </div>
+            <div class="bg-sand-200 dark:bg-charcoal-700 rounded-full overflow-hidden">
+              <div class="bg-emerald-500 h-full rounded-full" style="width: ${(b.area / maxArea) * 100}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Economic & Bloc Attribute Rows -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="p-3.5 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200 dark:border-charcoal-800 space-y-1">
+            <p class="uppercase font-bold text-charcoal-700 dark:text-sand-300">Main Exports</p>
+            <p class="font-semibold"><span class="text-terracotta-500">${a.name}:</span> ${a.exports.slice(0, 3).join(", ")}</p>
+            <p class="font-semibold"><span class="text-emerald-500">${b.name}:</span> ${b.exports.slice(0, 3).join(", ")}</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200 dark:border-charcoal-800 space-y-1">
+            <p class="uppercase font-bold text-charcoal-700 dark:text-sand-300">International Blocs</p>
+            <p class="font-semibold"><span class="text-terracotta-500">${a.name}:</span> ${a.orgs.join(", ")}</p>
+            <p class="font-semibold"><span class="text-emerald-500">${b.name}:</span> ${b.orgs.join(", ")}</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-sand-50 dark:bg-charcoal-850 border border-sand-200 dark:border-charcoal-800 space-y-1">
+            <p class="uppercase font-bold text-charcoal-700 dark:text-sand-300">Currency & Languages</p>
+            <p class="font-semibold"><span class="text-terracotta-500">${a.name}:</span> ${a.currency} • ${a.languages.slice(0, 2).join(", ")}</p>
+            <p class="font-semibold"><span class="text-emerald-500">${b.name}:</span> ${b.currency} • ${b.languages.slice(0, 2).join(", ")}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // 4. INTERACTIVE ATLAS QUIZ ENGINE
+    // =========================================================
+    function generateQuizQuestion() {
+      state.quizAnswered = false;
+      const feedbackEl = document.getElementById("quiz-feedback");
+      feedbackEl.classList.add("hidden");
+
+      // Pick 4 random distinct countries
+      const shuffled = [...AFRICAN_COUNTRIES].sort(() => 0.5 - Math.random());
+      const correct = shuffled[0];
+      const distractors = shuffled.slice(1, 4);
+      const options = [correct, ...distractors].sort(() => 0.5 - Math.random());
+
+      // Cycle across Political, Economic, Social, and Bloc quiz categories
+      const modes = ["capital", "flag", "leader", "export", "independence"];
+      const mode = modes[Math.floor(Math.random() * modes.length)];
+
+      let prompt = "";
+      let rightAnswer = "";
+      let optionLabels = [];
+
+      if (mode === "capital") {
+        prompt = `What is the capital city of ${correct.name}?`;
+        rightAnswer = correct.capital;
+        optionLabels = options.map(o => o.capital);
+      } else if (mode === "flag") {
+        prompt = `Which African nation does this flag belong to?`;
+        rightAnswer = correct.name;
+        optionLabels = options.map(o => o.name);
+      } else if (mode === "leader") {
+        prompt = `Who is the current Head of State / Leader of ${correct.name}?`;
+        rightAnswer = correct.leader;
+        optionLabels = options.map(o => o.leader);
+      } else if (mode === "export") {
+        prompt = `Which of the following is a primary export of ${correct.name}?`;
+        rightAnswer = correct.exports[0];
+        // Ensure distinct export labels
+        const used = new Set([rightAnswer]);
+        const otherExports = [];
+        for (const d of AFRICAN_COUNTRIES) {
+          if (d.id === correct.id) continue;
+          const candidate = d.exports.find(ex => !used.has(ex) && !correct.exports.includes(ex));
+          if (candidate) {
+            used.add(candidate);
+            otherExports.push(candidate);
+          }
+          if (otherExports.length === 3) break;
+        }
+        optionLabels = [rightAnswer, ...otherExports].sort(() => 0.5 - Math.random());
+      } else {
+        const validIndep = AFRICAN_COUNTRIES.filter(c => c.independenceYear !== 1896).sort(() => 0.5 - Math.random());
+        const target = validIndep[0];
+        state.currentQuestion = { correct: target, rightAnswer: String(target.independenceYear) };
+        document.getElementById("quiz-visual").textContent = target.flag;
+        document.getElementById("quiz-prompt").textContent = `In what year did ${target.name} gain independence (${target.independenceFrom})?`;
+        const yearSet = new Set([String(target.independenceYear)]);
+        while (yearSet.size < 4) {
+          const randCountry = validIndep[Math.floor(Math.random() * validIndep.length)];
+          yearSet.add(String(randCountry.independenceYear));
+        }
+        const years = Array.from(yearSet).sort(() => 0.5 - Math.random());
+        document.getElementById("quiz-options").innerHTML = years.map(yr => `
+          <button onclick="handleQuizAnswer('${yr}')" class="quiz-opt-btn p-3.5 rounded-xl text-sm font-bold border border-sand-300 dark:border-charcoal-700 bg-white dark:bg-charcoal-850 hover:border-gold-500 transition-all text-left">
+            ${yr}
+          </button>
+        `).join("");
+        return;
+      }
+
+      state.currentQuestion = { correct, rightAnswer };
+
+      document.getElementById("quiz-visual").textContent = correct.flag;
+      document.getElementById("quiz-prompt").textContent = prompt;
+
+      const optionsEl = document.getElementById("quiz-options");
+      optionsEl.innerHTML = optionLabels.map(label => `
+        <button onclick="handleQuizAnswer('${label.replace(/'/g, "\\'")}')" class="quiz-opt-btn p-3.5 rounded-xl text-sm font-bold border border-sand-300 dark:border-charcoal-700 bg-white dark:bg-charcoal-850 hover:border-gold-500 transition-all text-left">
+          ${label}
+        </button>
+      `).join("");
+    }
+
+    function handleQuizAnswer(selectedValue) {
+      if (state.quizAnswered) return;
+      state.quizAnswered = true;
+      state.quizTotal += 1;
+
+      const { correct, rightAnswer } = state.currentQuestion;
+      const isCorrect = selectedValue === rightAnswer;
+
+      if (isCorrect) state.quizScore += 1;
+
+      document.getElementById("quiz-score").textContent = state.quizScore;
+      document.getElementById("quiz-total").textContent = state.quizTotal;
+
+      const feedbackEl = document.getElementById("quiz-feedback");
+      feedbackEl.classList.remove("hidden", "bg-emerald-500/15", "text-emerald-600", "dark:text-emerald-300", "bg-terracotta-500/15", "text-terracotta-600", "dark:text-terracotta-300");
+
+      if (isCorrect) {
+        feedbackEl.classList.add("bg-emerald-500/15", "text-emerald-600", "dark:text-emerald-300");
+        feedbackEl.innerHTML = `<strong>Correct!</strong> ${correct.fact}`;
+      } else {
+        feedbackEl.classList.add("bg-terracotta-500/15", "text-terracotta-600", "dark:text-terracotta-300");
+        feedbackEl.innerHTML = `<strong>Not quite.</strong> The correct answer is <strong>${rightAnswer}</strong>. ${correct.fact}`;
+      }
+    }
+// ... existing code ... -->
+      // Region Filter Buttons
+      document.querySelectorAll(".region-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeRegion = btn.dataset.region;
+          document.querySelectorAll(".region-btn").forEach(b => {
+            b.classList.remove("bg-charcoal-900", "text-sand-50", "dark:bg-gold-500", "dark:text-charcoal-950");
+            b.classList.add("bg-white", "dark:bg-charcoal-850", "text-charcoal-800", "dark:text-sand-200");
+          });
+          btn.classList.remove("bg-white", "dark:bg-charcoal-850", "text-charcoal-800", "dark:text-sand-200");
+          btn.classList.add("bg-charcoal-900", "text-sand-50", "dark:bg-gold-500", "dark:text-charcoal-950");
+
+          updateMapStyles();
+          renderDirectory();
+        });
+      });
+
+      // International Organization & Bloc Filter Buttons
+      document.querySelectorAll(".org-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeOrg = btn.dataset.org;
+          document.querySelectorAll(".org-btn").forEach(b => {
+            b.classList.remove("bg-terracotta-500", "text-white");
+            b.classList.add("bg-white", "dark:bg-charcoal-850", "text-charcoal-800", "dark:text-sand-200");
+          });
+          btn.classList.remove("bg-white", "dark:bg-charcoal-850", "text-charcoal-800", "dark:text-sand-200");
+          btn.classList.add("bg-terracotta-500", "text-white");
+
+          updateMapStyles();
+          renderDirectory();
+        });
+      });
+
+      // Country Dossier Tab Switchers (Political, Economic, Social, Blocs & AU)
+      document.querySelectorAll(".dossier-tab").forEach(btn => {
+        btn.addEventListener("click", () => switchDossierTab(btn.dataset.dossierTab));
+      });
+
+      // Live Search Input
+      const searchInput = document.getElementById("country-search");
+      const clearSearchBtn = document.getElementById("clear-search");
+
+      searchInput.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        clearSearchBtn.classList.toggle("hidden", !state.searchQuery);
+        updateMapStyles();
+        renderDirectory();
+      });
+
+      clearSearchBtn.addEventListener("click", () => {
+        state.searchQuery = "";
+        searchInput.value = "";
+        clearSearchBtn.classList.add("hidden");
+        updateMapStyles();
+        renderDirectory();
+      });
+
+      // Theme Toggle
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        document.documentElement.classList.toggle("dark");
+      });
+
+      // Mode Tab Switching (Desktop & Mobile)
+      function switchMode(mode) {
+        ["explore", "compare", "quiz"].forEach(m => {
+          document.getElementById(`view-${m}`).classList.toggle("hidden", m !== mode);
+        });
+        document.querySelectorAll(".mode-tab").forEach(btn => {
+          const active = btn.id === `tab-${mode}`;
+          btn.classList.toggle("bg-terracotta-500", active);
+          btn.classList.toggle("text-white", active);
+          btn.classList.toggle("shadow-sm", active);
+          btn.classList.toggle("text-charcoal-700", !active);
+          btn.classList.toggle("dark:text-sand-300", !active);
+        });
+        document.querySelectorAll(".mobile-tab").forEach(btn => {
+          const active = btn.dataset.mobileTab === mode;
+          btn.classList.toggle("bg-terracotta-500", active);
+          btn.classList.toggle("text-white", active);
+          btn.classList.toggle("text-charcoal-700", !active);
+          btn.classList.toggle("dark:text-sand-300", !active);
+        });
+        if (mode === "compare") renderComparison();
+        if (mode === "quiz" && !state.currentQuestion) generateQuizQuestion();
+      }
+
+      document.getElementById("tab-explore").addEventListener("click", () => switchMode("explore"));
+      document.getElementById("tab-compare").addEventListener("click", () => switchMode("compare"));
+      document.getElementById("tab-quiz").addEventListener("click", () => switchMode("quiz"));
+      document.querySelectorAll(".mobile-tab").forEach(btn => {
+        btn.addEventListener("click", () => switchMode(btn.dataset.mobileTab));
+      });
+
+      // Compare Studio Controls
+      function updateCompareBadges() {
+        const count = `${state.compareList.length}/2`;
+        document.getElementById("compare-badge").textContent = count;
+        document.getElementById("compare-badge-mobile").textContent = count;
+      }
+
+      const selectA = document.getElementById("select-compare-a");
+      const selectB = document.getElementById("select-compare-b");
+      const sortedNames = [...AFRICAN_COUNTRIES].sort((a, b) => a.name.localeCompare(b.name));
+      sortedNames.forEach(c => {
+        selectA.add(new Option(`${c.flag} ${c.name}`, c.name));
+        selectB.add(new Option(`${c.flag} ${c.name}`, c.name));
+      });
+      selectA.value = state.compareList[0];
+      selectB.value = state.compareList[1];
+      updateCompareBadges();
+
+      selectA.addEventListener("change", () => {
+        state.compareList[0] = selectA.value;
+        renderComparison();
+      });
+      selectB.addEventListener("change", () => {
+        state.compareList[1] = selectB.value;
+        renderComparison();
+      });
+
+      document.getElementById("btn-add-compare").addEventListener("click", () => {
+        const name = state.selectedCountry.name;
+        if (!state.compareList.includes(name)) {
+          state.compareList = [state.compareList[1] || "Nigeria", name];
+          selectA.value = state.compareList[0];
+          selectB.value = state.compareList[1];
+          updateCompareBadges();
+          document.getElementById("btn-compare-text").textContent = "In Compare";
+          showToast(`${name} added to Comparison Studio`);
+        } else {
+          switchMode("compare");
+        }
+      });
+
+      document.getElementById("clear-compare").addEventListener("click", () => {
+        state.compareList = ["Nigeria", "Ghana"];
+        selectA.value = "Nigeria";
+        selectB.value = "Ghana";
+        updateCompareBadges();
+        renderComparison();
+      });
+
+      // Quiz Next Button
+      document.getElementById("quiz-next").addEventListener("click", generateQuizQuestion);
+
+      // Initialize App on Load
+      window.addEventListener("DOMContentLoaded", () => {
+        selectCountry("Nigeria");
+        initMap();
+      });
+    </script>
+</body>
+</html>
